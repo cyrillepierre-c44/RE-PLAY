@@ -60,6 +60,7 @@ Rails.application.routes.draw do
   get "dashboard", to: "pages#dashboard"
   resource :quality_setting, only: [:update]
   get "projet", to: "pages#projet"
+  get "projet/:devis", to: "pages#projet", as: :projet_devis
   resources :projet_leviers, only: [:update]
 
   # Healthcheck (UptimeRobot) — sans authentification, renvoie 200 si l'app boote

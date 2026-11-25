@@ -108,6 +108,11 @@ class PagesController < ApplicationController
 
   def projet
     authorize :page, :projet?
+    if params[:devis]
+      @devis = ProjetLevier::DEVIS_FIGES.fetch(params[:devis]) { raise ActiveRecord::RecordNotFound }
+      @leviers = ProjetLevier.figes(@devis)
+      return
+    end
     @leviers = ProjetLevier.all.index_by { |l| [l.module_code, l.numero] }
     { "A" => 1..5, "B" => 1..5, "C" => 1..5, "D" => 1..2 }.each do |mod, nums|
       nums.each do |num|

@@ -144,6 +144,30 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, ProjetLevier.where(module_code: "D").count
   end
 
+  test "devis figé « Projet Industrie 31950 » : couverture 355h / 31 950 € / 2027, sans rien créer en base" do
+    sign_in create_user(admin: true)
+    get projet_devis_path("industrie-31950")
+    assert_response :success
+    assert_equal 0, ProjetLevier.count
+    assert_equal ["355h", "31 950 €", "2027"], css_select(".cover-meta-item .val").map { |e| e.text.strip }.to_a
+    assert_equal ["88h", "193h", "74h"], css_select(".module-header .h").map { |e| e.text.strip }.to_a
+    assert_select ".levier:not(.levier--off)", 10
+    assert_equal ["T1 2027", "T2 – T3 2027", "T4 2027", "2027"], css_select(".recap-global td:nth-child(2)").map { |e| e.text.strip }.to_a
+    assert_select ".devis-page", 7
+    assert_no_match(/2026 — 2027|S2 2026|TOTAL MODULE D|2026-RPV2-01|Juin 2026/, response.body)
+    assert_select ".devis-header .header-right", text: /Devis N° 2026-RPV2-02\s+Client : Enjoué\s+Date : 25\/11\/2026/
+  end
+
+  test "devis figé inconnu : 404 ; refusé à un employé" do
+    sign_in create_user(admin: true)
+    get projet_devis_path("inconnu")
+    assert_response :not_found
+    sign_out :user
+    sign_in create_user
+    get projet_devis_path("industrie-31950")
+    assert_redirected_to root_path
+  end
+
   test "projet refusé à un employé (redirection, pas de 500)" do
     sign_in create_user
     get projet_path

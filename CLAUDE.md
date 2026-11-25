@@ -122,6 +122,8 @@ Admin-only page at `/projet` displaying a 7-page consulting quote (devis N° 202
 - `app/assets/stylesheets/pages/_projet.scss` — all devis styles, scoped under `.projet-devis-wrapper`
 - `app/views/pages/_levier_track.html.erb` — partial rendered in each levier for toggle + progress bar
 
+**Devis figés (`/projet/:devis`) :** même vue, mais sélection de leviers arrêtée dans `ProjetLevier::DEVIS_FIGES` (rien en base, pas d'interrupteurs ni de leviers exclus à l'écran : classe `projet-devis-wrapper--fige`). Couverture et en-têtes de module y sont calculés depuis `ProjetLevier::BAREME` (`ProjetLevier.totaux`) ; le devis de suivi `/projet` garde ses chiffres en dur (460h / 41 400 €). Premier devis figé : `industrie-31950` = « Projet Industrie 31950 » (A3, A5, B1–5, C3–5 → 355h / 31 950 € HT ; tout en 2027 : A au T1, B aux T2–T3, C au T4 ; sans la page du module D, pour que le total fasse 31 950 € ; devis N° 2026-RPV2-02 daté du 25/11/2026), demandé par la cliente le 25/11/2026 pour un financeur. Les boutons en tête de la barre d'outils passent d'un devis à l'autre. Commentaire, conditions de paiement et Gantt restent en `localStorage`, partagés entre les devis.
+
 **Print / paper mode :**
 - Toolbar (sticky, `#1a2332`) with 3 buttons: mode papier, imprimer, partager
 - `body.paper-mode` class for print-preview look (white backgrounds)
