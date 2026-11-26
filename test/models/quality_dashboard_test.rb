@@ -54,6 +54,21 @@ class QualityDashboardTest < ActiveSupport::TestCase
     end
   end
 
+  test "jouets valorisés par personne : des jouets, pas des actions ; écartés et brouillons à part" do
+    box = create_box
+    5.times { |i| create_toy(box: box, operator: @alice).tap { |toy| 3.times { touch(toy, @alice, content: "a modifié le jouet J#{toy.id} (#{i})") } } }
+    create_toy(box: box, operator: @alice, status: "suppr", discard_causes: %w[incomplet])
+    create_toy(box: box, operator: @alice, status: "draft") # brouillon : ignoré
+    2.times { create_toy(box: box, operator: @bob) }
+    old = create_toy(box: box, operator: @bob, status: "suppr") # écarté avant le 16/11/2026 : seul le journal le dit
+    touch(old, @bob, content: "bob@example.com a jeté directement le jouet J#{old.id}")
+    create_toy(box: box, operator: @bob).update_columns(created_at: 1.month.ago) # hors période
+
+    q = QualityDashboard.new(@range)
+    assert_equal [[@alice, 5, 1, 6], [@bob, 2, 1, 3]], q.activity_rows.map { |row| row.values_at(:user, :valued, :discarded, :total) }
+    assert_equal({ valued: 7, discarded: 2, total: 9 }, q.activity_total)
+  end
+
   test "bon du 1er coup TRI : seules les causes du TRI comptent, par créateur de caisse" do
     box = create_box
     touch(box, @alice) # alice a créé (trié) la caisse

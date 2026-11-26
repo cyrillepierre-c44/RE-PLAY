@@ -837,6 +837,18 @@ $quality-ink: #5B6472;     // texte secondaire (contraste AA sur blanc)
   .quality-rate-fill { height: 14px; background: $quality-ok; border-radius: 4px; }
   .quality-rate-target { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed $navy; }
   .quality-rate-value { min-width: 3rem; text-align: right; font-weight: 800; }
+  // Barre d'un nombre (jouets valorisés), pas d'un taux : marine, sans vert « bon ».
+  .quality-rate-fill--count { background: $navy; min-width: 4px; }
+}
+
+.quality-table--activity {
+  min-width: 0; // quatre colonnes courtes : tient sur un téléphone sans défilement
+  tfoot tr { border-top: 2px solid $navy; font-weight: 800; }
+  .quality-rate-value { min-width: 2rem; }
+  @media (max-width: 575px) {
+    th, td { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .quality-rate { gap: 0.35rem; }
+  }
 }
 
 .quality-matrix {

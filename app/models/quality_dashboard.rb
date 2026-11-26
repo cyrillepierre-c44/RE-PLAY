@@ -149,8 +149,8 @@ class QualityDashboard
 
   # ── TRI ─────────────────────────────────────────────────────────────────
   def toys_out
-    @toys_out ||= Toy.not_draft.where(created_at: range).pluck(:id, :box_id, :status, :discard_causes)
-                     .map { |id, box_id, status, causes| { id: id, box_id: box_id, status: status, causes: causes } }
+    @toys_out ||= Toy.not_draft.where(created_at: range).pluck(:id, :box_id, :status, :discard_causes, :operator_id)
+                     .map { |id, box_id, status, causes, operator_id| { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id } }
   end
 
   def tri_rejects = toys_out.select { |toy| toy[:causes].intersect?(QualityCause::TRI_KEYS) }
@@ -181,6 +181,25 @@ class QualityDashboard
     end
   end
 
+  # ── Activité ────────────────────────────────────────────────────────────
+  # Une ligne par personne : les jouets qu'elle a sortis des caisses sur la
+  # période (date de création de la fiche, brouillons exclus), séparés en
+  # valorisés (fiche remplie) et écartés à l'entrée. On compte des JOUETS, pas
+  # des lignes du journal : valoriser un jouet y écrit deux actions (« a débuté
+  # la création » puis « a modifié »), et chaque correction en ajoute une.
+  def activity_rows
+    @activity_rows ||= begin
+      users = User.where(id: toys_out.map { |toy| toy[:operator_id] }.uniq.compact).index_by(&:id)
+      rows = toys_out.group_by { |toy| toy[:operator_id] }.map do |user_id, toys|
+        discarded = toys.count { |toy| discarded_at_entry?(toy) }
+        { user: users[user_id], id: user_id, valued: toys.size - discarded, discarded: discarded, total: toys.size }
+      end
+      rows.sort_by { |row| [-row[:valued], -row[:total]] }
+    end
+  end
+
+  def activity_total = %i[valued discarded total].index_with { |key| activity_rows.sum { |row| row[key] } }
+
   # ── Détail (clic sur une barre, un point, une case…) ─────────────────────
   # Renvoie [titre, contrôles] ou, pour le TRI, [titre, jouets].
   def detail(filter)
@@ -190,6 +209,15 @@ class QualityDashboard
     when "tri" then tri_detail(filter)
     else valo_detail(filter)
     end
+  end
+
+  # Écarté à l'entrée : une raison d'écarter est enregistrée ou, avant le
+  # 16/11/2026 (pas encore de raisons), le journal dit « a jeté directement ».
+  def discarded_at_entry?(toy) = toy[:causes].any? || legacy_discard_ids.include?(toy[:id])
+
+  def legacy_discard_ids
+    @legacy_discard_ids ||= Action.where(actionable_type: "Toy", actionable_id: toys_out.map { |toy| toy[:id] })
+                                  .where("content LIKE ?", "%a jeté directement le jouet%").pluck(:actionable_id).to_set
   end
 
   def box_creators(box_ids)

@@ -185,6 +185,54 @@
     </div>
   </div>
 
+  <%# ── Jouets valorisés par personne ── %>
+  <div class="detail-card p-4 mb-3 quality-card">
+    <h3 class="quality-h3">Jouets valorisés par personne</h3>
+    <p class="quality-sub">Nombre de <strong>jouets</strong> sortis des caisses par chaque personne sur la période, comptés une seule fois à la date où la fiche est créée — pas le nombre de lignes du journal, où un même jouet apparaît plusieurs fois. Les brouillons non terminés ne comptent pas.</p>
+    <% if q.activity_rows.empty? %>
+      <p class="quality-empty mb-0">Aucun jouet sorti des caisses sur la période.</p>
+    <% else %>
+      <% max_valued = [q.activity_rows.map { |row| row[:valued] }.max.to_i, 1].max %>
+      <div class="table-responsive">
+        <table class="quality-table quality-table--activity">
+          <thead>
+            <tr>
+              <th scope="col">Personne</th>
+              <th scope="col" style="width:40%;">Valorisés</th>
+              <th scope="col" class="text-end">Écartés à l'entrée</th>
+              <th scope="col" class="text-end">Total sortis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% q.activity_rows.each do |row| %>
+              <tr>
+                <th scope="row"><%= short.(row[:user]) %></th>
+                <td>
+                  <div class="quality-rate">
+                    <div class="quality-rate-track">
+                      <div class="quality-rate-fill quality-rate-fill--count" style="width: <%= (row[:valued] * 100.0 / max_valued).round %>%;"></div>
+                    </div>
+                    <span class="quality-rate-value"><%= row[:valued] %></span>
+                  </div>
+                </td>
+                <td class="text-end"><%= row[:discarded] %></td>
+                <td class="text-end"><%= row[:total] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="text-end"><span class="quality-rate-value"><%= q.activity_total[:valued] %></span></td>
+              <td class="text-end"><%= q.activity_total[:discarded] %></td>
+              <td class="text-end"><%= q.activity_total[:total] %></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% end %>
+  </div>
+
   <%# ── VALO par opérateur ── %>
   <div class="detail-card p-4 mb-3 quality-card">
     <% if q.daily? %>
