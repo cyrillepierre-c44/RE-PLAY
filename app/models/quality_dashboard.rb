@@ -150,7 +150,9 @@ class QualityDashboard
   # ── TRI ─────────────────────────────────────────────────────────────────
   def toys_out
     @toys_out ||= Toy.not_draft.where(created_at: range).pluck(:id, :box_id, :status, :discard_causes, :operator_id)
-                     .map { |id, box_id, status, causes, operator_id| { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id } }
+                     .map do |id, box_id, status, causes, operator_id|
+                       { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id }
+                     end
   end
 
   def tri_rejects = toys_out.select { |toy| toy[:causes].intersect?(QualityCause::TRI_KEYS) }

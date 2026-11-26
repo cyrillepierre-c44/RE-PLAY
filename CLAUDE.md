@@ -29,7 +29,7 @@ bin/importmap audit            # Audit JS dependencies
 
 ## Architecture
 
-Rails 8.1.2 app (Ruby 3.3.5) bootstrapped from the Le Wagon template. PostgreSQL database. Frontend uses Bootstrap 5.3 + Hotwire (Turbo + Stimulus) with importmaps (no Node/webpack).
+Rails 8.1.2 app (Ruby 3.3.14) bootstrapped from the Le Wagon template. PostgreSQL database. Frontend uses Bootstrap 5.3 + Hotwire (Turbo + Stimulus) with importmaps (no Node/webpack).
 
 ### Domain Model
 
