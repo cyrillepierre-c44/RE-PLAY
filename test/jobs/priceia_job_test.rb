@@ -48,7 +48,12 @@ class PriceiaJobTest < ActiveJob::TestCase
     ActiveStorage::Current.url_options = { host: "localhost", port: 3000 } # le service Disk exige un hôte pour photo.url
     @toy = create_toy(admin_comment: "poupée ancienne")
     @toy.photo.attach(io: StringIO.new("fake"), filename: "jouet.jpg", content_type: "image/jpeg")
+    # Les tests stockent les photos sur disque ; par défaut on simule la production (photo hébergée).
+    @photo_by_url = PriceiaJob.method(:photo_by_url?)
+    PriceiaJob.define_singleton_method(:photo_by_url?) { |_photo| true }
   end
+
+  teardown { PriceiaJob.define_singleton_method(:photo_by_url?, @photo_by_url) }
 
   # Minitest 6 n'a plus minitest/mock : on redéfinit PriceiaJob.client le temps du test.
   def perform(client, **criteria)
@@ -88,7 +93,19 @@ class PriceiaJobTest < ActiveJob::TestCase
     assert_equal 12, @toy.reload.price.to_i
     request = client.requests.first
     assert_equal "claude-haiku-5-5", request[:model]
-    assert_equal "url", request[:messages].first[:content].first[:source][:type]
+    source = request[:messages].first[:content].first[:source]
+    assert_equal "url", source[:type]
+    assert_match %r{\Ahttp://localhost:3000/}, source[:url]
+  end
+
+  test "photo sur le disque local (développement) : le fichier est envoyé, pas un lien" do
+    PriceiaJob.define_singleton_method(:photo_by_url?, @photo_by_url)
+    ActiveStorage::Current.url_options = nil # comme dans un job : aucun hôte pour fabriquer un lien
+    client = answer("7")
+    perform(client)
+    assert_equal 7, @toy.reload.price.to_i
+    assert_equal({ type: "base64", media_type: "image/jpeg", data: Base64.strict_encode64("fake") },
+                 client.requests.first[:messages].first[:content].first[:source])
   end
 
   test "chaque calcul est journalisé avec le prix, les critères en malus et le coût" do

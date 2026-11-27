@@ -43,6 +43,12 @@ class PriceiaJob < ApplicationJob
     @client ||= Anthropic::Client.new
   end
 
+  # La photo part en lien quand elle est hébergée (Cloudinary, en production) : l'API la télécharge.
+  # Sur le disque local (développement, tests), elle n'a pas d'adresse publique : on envoie le fichier.
+  def self.photo_by_url?(photo)
+    !photo.service.is_a?(ActiveStorage::Service::DiskService)
+  end
+
   def perform(toy_id, french:, ce_mark:, safe:, clean:, complete:, playable:)
     toy = Toy.find(toy_id)
 
@@ -55,7 +61,7 @@ class PriceiaJob < ApplicationJob
       messages: [{
         role: "user",
         content: [
-          { type: "image", source: { type: "url", url: toy.photo.url } },
+          { type: "image", source: photo_source(toy.photo) },
           { type: "text", text: system_prompt(french, ce_mark, safe, clean, complete, playable, toy.operator_note) }
         ]
       }]
@@ -76,6 +82,12 @@ class PriceiaJob < ApplicationJob
   end
 
   private
+
+  def photo_source(photo)
+    return { type: "url", url: photo.url } if self.class.photo_by_url?(photo)
+
+    { type: "base64", media_type: photo.content_type, data: Base64.strict_encode64(photo.download) }
+  end
 
   # Critères qui font baisser le prix, pour lire les logs d'un coup d'œil ; « parfait état » sinon.
   def criteria_summary(french, ce_mark, safe, clean, complete, playable)
