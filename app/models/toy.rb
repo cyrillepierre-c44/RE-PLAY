@@ -50,6 +50,11 @@ class Toy < ApplicationRecord
   validates :status, presence: true
   validate :category_is_a_toy_category
   validate :discard_causes_are_known
+  # Photo obligatoire pour enregistrer le formulaire du jouet (`toys#update`, contexte `:form`),
+  # décidé avec Cyrille le 30/11/2026 : environ un jouet par jour était enregistré sans photo,
+  # donc sans prix IA. Pas une validation générale : les brouillons, les jouets écartés à
+  # l'entrée et les anciennes fiches sans photo doivent rester enregistrables par ailleurs.
+  validate :photo_is_present, on: :form
 
   # Jouets dont `user` a la charge : les siens, sauf ceux confiés à quelqu'un d'autre.
   scope :held_by, ->(user) { where("COALESCE(toys.assignee_id, toys.operator_id) = ?", user.id) }
@@ -80,6 +85,13 @@ class Toy < ApplicationRecord
   # « Grosses pièces » décrit une caisse, pas un jouet.
   def category_is_a_toy_category
     errors.add(:category, "doit être la catégorie du jouet") if category&.mixed?
+  end
+
+  # Un jouet déjà parti (vendu, jeté, vrac, don) ne peut plus être photographié.
+  def photo_is_present
+    return if photo.attached? || sold? || suppr? || vrac? || don?
+
+    errors.add(:photo, "est obligatoire")
   end
 
   def set_default_status

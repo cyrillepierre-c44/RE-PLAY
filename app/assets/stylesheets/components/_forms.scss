@@ -284,6 +284,21 @@
   }
 }
 
+// Enregistrement refusé faute de photo : la zone passe au rouge (comme un critère non rempli).
+.form-photo-dropzone--missing {
+  border: 3px solid #DC2626;
+  background: rgba(#DC2626, 0.06);
+
+  i, div { color: #DC2626 !important; }
+}
+
+.form-photo-missing {
+  color: #DC2626;
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: center;
+}
+
 .form-photo-change-btn {
   display: flex;
   align-items: center;

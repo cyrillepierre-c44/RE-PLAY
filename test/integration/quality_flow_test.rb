@@ -67,7 +67,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_select ".quality-round--past", text: /Nettoyé au chiffon/
     assert_select "textarea[name='toy[operator_note]']", text: ""
 
-    patch toy_path(@toy), params: { toy: { operator_note: "Nettoyé à nouveau, dé ajouté", clean: "1" } }
+    patch toy_path(@toy), params: { toy: { operator_note: "Nettoyé à nouveau, dé ajouté", clean: "1", photo: photo_upload } }
     assert_redirected_to toys_path(filter: "review")
     assert @toy.reload.pending?
     assert_not_nil first.reload.reworked_at
@@ -123,7 +123,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     decide(@toy, "review", causes: %w[photo], comment: "Photo floue")
     sign_out @admin
     sign_in @operator
-    patch toy_path(@toy), params: { toy: { clean: "1" } }
+    patch toy_path(@toy), params: { toy: { clean: "1", photo: photo_upload } }
     sign_out @operator
     sign_in @admin
     decide(@toy, "market", comment: "Revalorisation réussie")
@@ -194,7 +194,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_select "a.toy-card[href*='/toys/#{@toy.id}']"
     get edit_toy_path(@toy)
     assert_response :success
-    patch toy_path(@toy), params: { toy: { clean: "1" } }
+    patch toy_path(@toy), params: { toy: { clean: "1", photo: photo_upload } }
     assert @toy.reload.pending?
     sign_out other
 

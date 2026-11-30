@@ -33,6 +33,11 @@ module ActiveSupport
       Toy.create!(box: box, category: category || box.category, **attrs)
     end
 
+    # Photo à joindre au formulaire du jouet (obligatoire pour l'enregistrer).
+    def photo_upload
+      Rack::Test::UploadedFile.new(StringIO.new("fake"), "image/jpeg", original_filename: "jouet.jpg")
+    end
+
     # Enregistre une Action, ce qui fait de `user` un « toucheur » du record
     # (c'est le critère utilisé par les policies Toy/Box).
     def touch(record, user, content: "a créé")

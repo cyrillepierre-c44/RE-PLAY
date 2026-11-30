@@ -143,7 +143,8 @@ class ToysController < ApplicationController
     # de contrôle (2e tour) et le délai de la non-conformité s'arrête là.
     reworked = @toy.review? ? @toy.open_check : nil
     @toy.status = :pending if was_draft || @toy.review?
-    if @toy.update(toy_params.merge(price: nil))
+    @toy.assign_attributes(toy_params.merge(price: nil))
+    if @toy.save(context: :form) # contexte :form → photo obligatoire
       reworked&.update!(reworked_at: Time.current)
       PriceiaJob.perform_later(@toy.id, french: @toy.french, ce_mark: @toy.ce_mark, safe: @toy.safe, clean: @toy.clean,
                                         complete: @toy.complete, playable: @toy.playable)

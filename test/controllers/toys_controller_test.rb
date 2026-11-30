@@ -81,7 +81,7 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
     patch toy_path(toy), params: { toy: { category_id: mixed_category.id } }
     assert_response :unprocessable_entity
 
-    patch toy_path(toy), params: { toy: { category_id: default_category.id } }
+    patch toy_path(toy), params: { toy: { category_id: default_category.id, photo: photo_upload } }
     assert_response :redirect
     assert_equal default_category, toy.reload.category
   end
@@ -154,7 +154,7 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
     get new_box_toy_path(create_box)
     draft = Toy.last
-    patch toy_path(draft), params: { from_new: "1", toy: { clean: "1" } }
+    patch toy_path(draft), params: { from_new: "1", toy: { clean: "1", photo: photo_upload } }
     assert_redirected_to toy_path(draft, back_box: draft.box_id)
     assert draft.reload.pending?
   end
@@ -163,9 +163,7 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
     get new_box_toy_path(create_box(category: mixed_category))
     draft = Toy.last
-    photo = Rack::Test::UploadedFile.new(StringIO.new("fake"), "image/jpeg", original_filename: "jouet.jpg")
-
-    patch toy_path(draft), params: { from_new: "1", toy: { category_id: "", photo: photo } }
+    patch toy_path(draft), params: { from_new: "1", toy: { category_id: "", photo: photo_upload } }
     assert_response :unprocessable_entity
     assert_not draft.reload.photo.attached?
     assert_select "img#photo-current[src*='jouet.jpg']"
@@ -180,6 +178,32 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
     patch toy_path(draft), params: { from_new: "1", toy: { category_id: default_category.id, photo: kept } }
     assert_response :redirect
     assert_equal "jouet.jpg", draft.reload.photo.filename.to_s
+  end
+
+  test "photo obligatoire : sans photo, l'enregistrement est refusé et la zone photo passe au rouge" do
+    sign_in @user
+    get new_box_toy_path(create_box)
+    draft = Toy.last
+
+    patch toy_path(draft), params: { from_new: "1", toy: { clean: "1" } }
+    assert_response :unprocessable_entity
+    assert draft.reload.draft?
+    assert_select ".form-photo-dropzone--missing"
+    assert_select "#photo-missing", text: /La photo est obligatoire/
+    assert_no_enqueued_jobs only: PriceiaJob
+
+    patch toy_path(draft), params: { from_new: "1", toy: { clean: "1", photo: photo_upload } }
+    assert_redirected_to toy_path(draft, back_box: draft.box_id)
+    # la photo déjà enregistrée suffit ensuite
+    patch toy_path(draft), params: { toy: { clean: "0" } }
+    assert_redirected_to toy_path(draft)
+  end
+
+  test "photo obligatoire : pas pour un jouet déjà vendu, qu'on ne peut plus photographier" do
+    sign_in @user
+    @toy.update!(sold: true)
+    patch toy_path(@toy), params: { toy: { barcode: "123" } }
+    assert_redirected_to toy_path(@toy)
   end
 
   test "un enregistrement refusé laisse le jouet en brouillon, flèche retour comprise" do

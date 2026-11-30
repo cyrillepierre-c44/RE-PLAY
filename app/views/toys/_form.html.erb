@@ -7,7 +7,7 @@
   <%# Photo prise juste avant un enregistrement refusé : déjà déposée, renvoyée telle quelle
       (une nouvelle photo choisie dans le champ suivant la remplace). %>
   <%= hidden_field_tag "toy[photo]", @kept_photo, id: nil if @kept_photo %>
-  <%= f.input :photo, as: :file, label: false,
+  <%= f.input :photo, as: :file, label: false, error: false,
       input_html: { id: "toy-photo-input", accept: "image/*", capture: "environment", style: "display:none;" } %>
 
   <% if @toy.photo.attached? && @toy.photo.blob.persisted? %>
@@ -25,7 +25,8 @@
     </div>
   <% else %>
     <%# Grande zone cliquable pour prendre / importer %>
-    <label for="toy-photo-input" class="form-photo-dropzone mb-2" id="photo-dropzone">
+    <% photo_missing = @toy.errors[:photo].any? %>
+    <label for="toy-photo-input" class="form-photo-dropzone <%= 'form-photo-dropzone--missing' if photo_missing %> mb-2" id="photo-dropzone">
       <div id="photo-dropzone-placeholder">
         <i class="fa-solid fa-camera" style="font-size:2.8rem; color:rgba(255,107,53,0.5); margin-bottom:0.5rem;"></i>
         <div style="font-weight:700; color:#FF6B35; font-size:1rem;">Prendre ou importer une photo</div>
@@ -33,6 +34,11 @@
       </div>
       <img id="photo-preview" src="" alt="" style="display:none; max-height:173px; width:auto; max-width:100%; object-fit:contain; border-radius:0.75rem;">
     </label>
+    <% if photo_missing %>
+      <div class="form-photo-missing mb-2" id="photo-missing">
+        <i class="fa-solid fa-triangle-exclamation"></i> <%= @toy.errors.full_messages_for(:photo).first %>
+      </div>
+    <% end %>
   <% end %>
 
   <script>
@@ -45,6 +51,8 @@
           preview.style.display = 'block';
           const placeholder = document.getElementById('photo-dropzone-placeholder');
           if (placeholder) placeholder.style.display = 'none';
+          document.getElementById('photo-dropzone')?.classList.remove('form-photo-dropzone--missing');
+          document.getElementById('photo-missing')?.remove();
           const current = document.getElementById('photo-current');
           if (current) current.style.display = 'none';
         };

@@ -25,5 +25,6 @@ fr:
     attributes:
       toy:
         category: "La catégorie"
+        photo: "La photo"
       box:
         category: "La catégorie"
