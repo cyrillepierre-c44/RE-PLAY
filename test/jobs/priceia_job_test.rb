@@ -87,6 +87,23 @@ class PriceiaJobTest < ActiveJob::TestCase
     assert_equal 1, @toy.reload.admin_comment.scan(Toy::PRICING_BLOCKED_NOTE).size
   end
 
+  test "jouet sans photo : aucun appel à l'API, fiche non marquée (Sentry, novembre 2026)" do
+    @toy.photo.detach
+    client = answer("12")
+    perform(client)
+    assert_empty client.requests
+    assert_nil @toy.reload.price
+    assert_not @toy.pricing_blocked?
+  end
+
+  test "un calcul réussi efface la note « prix IA impossible » et garde le reste du commentaire" do
+    perform(refusing_api)
+    assert @toy.reload.pricing_blocked?
+    perform(answer("12"))
+    assert_not @toy.reload.pricing_blocked?
+    assert_equal "poupée ancienne", @toy.admin_comment
+  end
+
   test "réponse normale : le prix est écrit, la photo et le modèle Haiku sont envoyés" do
     client = answer("12")
     perform(client)

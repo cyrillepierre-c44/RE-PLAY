@@ -51,6 +51,13 @@ class PriceiaJob < ApplicationJob
 
   def perform(toy_id, french:, ce_mark:, safe:, clean:, complete:, playable:)
     toy = Toy.find(toy_id)
+    # Jouet enregistré sans photo : rien à montrer à l'IA. Avant le 30/11/2026 l'appel partait
+    # avec une adresse vide → 400, et la fiche annonçait à tort une « image refusée »
+    # (32 avertissements Sentry en un mois). Le prix sera calculé quand la photo sera ajoutée.
+    unless toy.photo.attached?
+      Rails.logger.info("PriceiaJob : J#{toy_id} sans photo, pas de calcul")
+      return
+    end
 
     message = self.class.client.messages.create(
       model: MODEL,
@@ -74,6 +81,7 @@ class PriceiaJob < ApplicationJob
     criteria = criteria_summary(french, ce_mark, safe, clean, complete, playable)
     if price
       toy.update(price: price.to_i)
+      toy.clear_pricing_blocked!
       Rails.logger.info("PriceiaJob : J#{toy_id} → #{price.to_i} € (#{criteria}) — #{usage_summary(message.usage)}")
     else
       Rails.logger.warn("PriceiaJob : J#{toy_id} réponse sans prix (#{criteria}) — #{answer.first(200).inspect} — " \

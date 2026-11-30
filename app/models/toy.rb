@@ -37,6 +37,14 @@ class Toy < ApplicationRecord
     note = [admin_comment.presence, PRICING_BLOCKED_NOTE].compact.join(" — ").first(255)
     update_columns(admin_comment: note, updated_at: Time.current)
   end
+
+  # Un calcul a fini par réussir (photo ajoutée ou reprise) : la note « prix IA impossible » n'a plus lieu d'être.
+  def clear_pricing_blocked!
+    return unless pricing_blocked?
+
+    note = admin_comment.sub(/(?: — )?#{Regexp.escape(PRICING_BLOCKED_NOTE)}/, "").presence
+    update_columns(admin_comment: note, updated_at: Time.current)
+  end
   after_initialize :set_default_status, if: :new_record?
 
   validates :status, presence: true
