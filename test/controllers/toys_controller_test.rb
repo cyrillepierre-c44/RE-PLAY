@@ -159,6 +159,29 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
     assert draft.reload.pending?
   end
 
+  test "un enregistrement refusé garde la photo qui vient d'être prise (Sentry 17/11/2026)" do
+    sign_in @user
+    get new_box_toy_path(create_box(category: mixed_category))
+    draft = Toy.last
+    photo = Rack::Test::UploadedFile.new(StringIO.new("fake"), "image/jpeg", original_filename: "jouet.jpg")
+
+    patch toy_path(draft), params: { from_new: "1", toy: { category_id: "", photo: photo } }
+    assert_response :unprocessable_entity
+    assert_not draft.reload.photo.attached?
+    assert_select "img#photo-current[src*='jouet.jpg']"
+    kept = css_select("input[type=hidden][name='toy[photo]']").first["value"]
+
+    # 2e refus : la photo est renvoyée par le champ caché, elle reste affichée
+    patch toy_path(draft), params: { from_new: "1", toy: { category_id: "", photo: kept } }
+    assert_response :unprocessable_entity
+    assert_select "img#photo-current[src*='jouet.jpg']"
+    assert_select "input[type=hidden][name='toy[photo]'][value='#{kept}']"
+
+    patch toy_path(draft), params: { from_new: "1", toy: { category_id: default_category.id, photo: kept } }
+    assert_response :redirect
+    assert_equal "jouet.jpg", draft.reload.photo.filename.to_s
+  end
+
   test "un enregistrement refusé laisse le jouet en brouillon, flèche retour comprise" do
     sign_in @user
     get new_box_toy_path(create_box(category: mixed_category))
