@@ -153,6 +153,7 @@ class ToysController < ApplicationController
     else
       @toy.status = :draft if was_draft
       @box = @toy.box
+      @kept_photo = keep_uploaded_photo
       render :edit, status: :unprocessable_entity
     end
   end
@@ -316,6 +317,23 @@ class ToysController < ApplicationController
 
   def set_toy
     @toy = Toy.find(params[:id])
+  end
+
+  # Enregistrement refusé (catégorie à choisir…) alors qu'une photo vient d'être prise :
+  # Rails n'envoie le fichier au stockage qu'après un enregistrement réussi, et le
+  # formulaire réaffiché plantait sur une photo sans adresse (Sentry, 17/11/2026).
+  # On dépose donc la photo tout de suite et le formulaire la renvoie par son
+  # identifiant signé (champ caché) : l'opérateur n'a pas à la reprendre.
+  def keep_uploaded_photo
+    upload = params.dig(:toy, :photo)
+    return upload.presence if upload.is_a?(String) # déjà déposée lors d'un refus précédent
+    return unless upload.respond_to?(:original_filename)
+
+    upload.rewind
+    blob = ActiveStorage::Blob.create_and_upload!(io: upload, filename: upload.original_filename,
+                                                  content_type: upload.content_type)
+    @toy.photo = blob
+    blob.signed_id
   end
 
   def toy_params

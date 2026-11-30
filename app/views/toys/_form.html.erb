@@ -4,10 +4,13 @@
   <% end %>
 
   <%# Zone photo %>
+  <%# Photo prise juste avant un enregistrement refusé : déjà déposée, renvoyée telle quelle
+      (une nouvelle photo choisie dans le champ suivant la remplace). %>
+  <%= hidden_field_tag "toy[photo]", @kept_photo, id: nil if @kept_photo %>
   <%= f.input :photo, as: :file, label: false,
       input_html: { id: "toy-photo-input", accept: "image/*", capture: "environment", style: "display:none;" } %>
 
-  <% if @toy.photo.attached? %>
+  <% if @toy.photo.attached? && @toy.photo.blob.persisted? %>
     <%# Photo existante + bouton changer %>
     <div class="d-flex align-items-center mb-2">
       <img id="photo-current" src="<%= url_for(@toy.photo) %>" alt=""
