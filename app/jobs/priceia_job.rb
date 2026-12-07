@@ -45,8 +45,10 @@ class PriceiaJob < ApplicationJob
 
   # La photo part en lien quand elle est hébergée (Cloudinary, en production) : l'API la télécharge.
   # Sur le disque local (développement, tests), elle n'a pas d'adresse publique : on envoie le fichier.
+  # Comparaison sur le nom de la classe : en production, Rails ne charge que le service configuré
+  # (Cloudinary) et la constante ActiveStorage::Service::DiskService n'existe pas (NameError le 07/12/2026).
   def self.photo_by_url?(photo)
-    !photo.service.is_a?(ActiveStorage::Service::DiskService)
+    photo.service.class.name != "ActiveStorage::Service::DiskService"
   end
 
   def perform(toy_id, french:, ce_mark:, safe:, clean:, complete:, playable:)

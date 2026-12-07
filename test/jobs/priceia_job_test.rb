@@ -125,6 +125,15 @@ class PriceiaJobTest < ActiveJob::TestCase
                  client.requests.first[:messages].first[:content].first[:source])
   end
 
+  test "photo hébergée (Cloudinary, production) : envoyée en lien, sans dépendre du service Disk" do
+    PriceiaJob.define_singleton_method(:photo_by_url?, @photo_by_url)
+    hosted = Struct.new(:service).new(Class.new { def self.name = "ActiveStorage::Service::CloudinaryService" }.new)
+    assert PriceiaJob.photo_by_url?(hosted)
+    # En production la constante DiskService n'est pas chargée : le code ne doit pas la nommer.
+    code = Rails.root.join("app/jobs/priceia_job.rb").read.lines.reject { |line| line.strip.start_with?("#") }.join
+    assert_no_match(/is_a\?\(ActiveStorage::Service::/, code)
+  end
+
   test "chaque calcul est journalisé avec le prix, les critères en malus et le coût" do
     logs = capture_logs { perform(answer("5"), clean: false, complete: false) }
     assert_match "PriceiaJob : J#{@toy.id} → 5 € (sale, incomplet) — 2480 + 210 jetons, ≈0.00035 $", logs
