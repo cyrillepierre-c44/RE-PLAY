@@ -41,8 +41,8 @@ gem "kamal", require: false
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false
 
-# Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+# Pas de gem image_processing : l'appli ne génère aucune variante Active Storage (Cloudinary
+# redimensionne les photos), voir config.active_storage.variant_processor dans application.rb.
 
 gem "sprockets-rails"
 gem "bootstrap", "~> 5.3"

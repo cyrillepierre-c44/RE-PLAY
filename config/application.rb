@@ -23,6 +23,12 @@ module RePlay
     # téléchargement pour analyse échoue systématiquement avec IntegrityError.
     config.active_storage.analyzers = []
 
+    # Aucune variante Active Storage dans l'app : les miniatures sont des transformations
+    # Cloudinary (toy_thumb_tag). Moteur de variantes coupé, ce qui dispense des gems
+    # image_processing / ruby-vips (failles critiques à répétition en 2026). Le jour où une
+    # variante est nécessaire : remettre `gem "image_processing"` + `gem "ruby-vips"` et :vips.
+    config.active_storage.variant_processor = :disabled
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
