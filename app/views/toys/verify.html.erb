@@ -63,7 +63,8 @@
             <label for="toy_real_price" class="verify-field-label"><i class="fa-solid fa-tag" aria-hidden="true"></i> Vrai prix du jouet</label>
             <input type="text" inputmode="decimal" name="toy[real_price]" id="toy_real_price" autocomplete="off"
                    class="form-control verify-input" placeholder="Vide — prix en €"
-                   value="<%= @toy.errors[:real_price].any? ? @toy.real_price_before_type_cast : euros(@toy.real_price)&.delete(" €") %>">
+                   data-action="focus->cq-decision#editPrice blur->cq-decision#showEuro"
+                   value="<%= @toy.errors[:real_price].any? ? @toy.real_price_before_type_cast : euros(@toy.real_price) %>">
           </div>
           <div class="col-6">
             <div class="verify-field-label"><i class="fa-solid fa-robot" aria-hidden="true"></i> Suggéré par IA</div>
@@ -74,10 +75,12 @@
         <% input = @quality_input || { causes: [], comment: nil } %>
         <% round = @control.round %>
 
+        <%# Un message par ligne (jamais assemblés en une phrase) %>
         <% if @toy.errors.any? %>
-          <div class="alert alert-danger" role="alert">
-            <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
-            <%= @toy.errors.full_messages.to_sentence %>
+          <div class="alert alert-danger verify-errors" role="alert">
+            <% @toy.errors.full_messages.each do |message| %>
+              <div><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i><%= message %></div>
+            <% end %>
           </div>
         <% end %>
 

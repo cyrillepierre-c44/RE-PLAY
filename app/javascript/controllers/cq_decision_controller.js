@@ -7,6 +7,17 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["forReview", "forSuppr", "confirm", "comment", "pageComment", "hint"]
 
+  // Vrai prix : le « € » s'ajoute tout seul quand on quitte le champ, et s'efface
+  // quand on y revient pour corriger le nombre. Le serveur accepte les deux formes.
+  showEuro(event) {
+    const typed = event.target.value.replace(/[€\s]/g, "")
+    event.target.value = typed === "" ? "" : `${typed} €`
+  }
+
+  editPrice(event) {
+    event.target.value = event.target.value.replace(/[€\s]/g, "")
+  }
+
   open(event) {
     const suppr = event.params.mode === "suppr"
     this.forReviewTargets.forEach(element => { element.hidden = suppr })

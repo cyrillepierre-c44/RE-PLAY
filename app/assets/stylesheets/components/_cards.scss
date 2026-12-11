@@ -1059,6 +1059,7 @@ a.toy-card {
   &:hover { border-color: transparent; }
   &.is-ok { background: rgba($mint, 0.15); color: darken($mint, 15%); border-color: rgba($mint, 0.3); }
 }
+.verify-errors div + div { margin-top: 0.35rem; }
 .verify-field-label { display: block; font-size: 0.75rem; font-weight: 700; color: #6B7280; margin-bottom: 0.2rem; }
 .verify-input--frozen { background: rgba($navy, 0.05); color: $navy; font-weight: 700; cursor: default;
   &.is-empty { color: #6B7280; font-weight: 400; } }

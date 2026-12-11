@@ -1,4 +1,10 @@
 fr:
+  # Assemblage des listes (`to_sentence`) : sans cela Rails écrit « and » entre deux messages d'erreur.
+  support:
+    array:
+      words_connector: ", "
+      two_words_connector: " et "
+      last_word_connector: " et "
   helpers:
     submit:
       create: "Créer %{model}"
