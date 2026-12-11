@@ -43,7 +43,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     get toy_path(@toy)
     assert_select ".toy-card-price-badge", text: "12,50 €"
     get verify_toy_path(@toy)
-    assert_select "input[name='toy[real_price]'][value='12,50']"
+    assert_select "input[name='toy[real_price]'][value='12,50 €']"
     assert_select ".verify-input--frozen", text: "8 €"
     assert_select "input[name='toy[price]'], input[name='toy[location]'], input[name='toy[barcode]']", count: 0
   end
@@ -116,6 +116,11 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     # 2e tour : commentaire obligatoire même pour valider
     decide(@toy, "market")
     assert_response :unprocessable_entity
+    # deux oublis = deux messages séparés, en français
+    decide(@toy, "market", real_price: "")
+    assert_select ".verify-errors > div", count: 2
+    assert_select ".verify-errors", text: /\band\b/, count: 0
+    assert_equal "a et b", %w[a b].to_sentence
     decide(@toy, "review", causes: %w[completude], comment: "Il manque toujours le dé")
     assert @toy.reload.arbitrage?
     assert_equal [1, 2], @toy.quality_checks.order(:id).pluck(:round)
