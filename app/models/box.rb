@@ -11,6 +11,13 @@ class Box < ApplicationRecord
   validates :status, presence: true
   validate :tri_checks_are_known
 
+  # PROVISOIRE (11/12/2026) : les neuf vérifications du TRI ne sont plus exigées
+  # pour enregistrer une caisse, le temps qu'un groupe de travail décide lesquelles
+  # s'appliquent à chaque catégorie. Remettre `true` rétablit le blocage (bouton
+  # verrouillé, refus côté serveur, cases rouges, texte de la procédure) ; refaire
+  # alors la capture de la procédure : `bin/procedures-captures tri-etiquette`.
+  TRI_CHECKS_REQUIRED = false
+
   # Les neuf vérifications du TRI ont-elles toutes été cochées ?
   def tri_checked? = (QualityCause::TRI_CHECK_KEYS - tri_checks).empty?
   scope :active, -> { where(status: :pending) }

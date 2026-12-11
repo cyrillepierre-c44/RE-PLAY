@@ -44,7 +44,7 @@
     <% end %>
     <p style="font-size:1.15rem; font-weight:700; color:#1A2B4A; margin-bottom:1rem;"><%= @box.category.name %></p>
 
-    <%= simple_form_for @box, html: { data: { controller: "tri-checklist", tri_checklist_required_value: @box.draft? } } do |f| %>
+    <%= simple_form_for @box, html: { data: { controller: "tri-checklist", tri_checklist_required_value: @box.draft? && Box::TRI_CHECKS_REQUIRED } } do |f| %>
 
       <% if @box.errors.any? %>
         <div class="alert alert-danger" role="alert">
@@ -63,13 +63,21 @@
       <% end %>
 
       <%# Vérifications du TRI : rouges tant qu'elles ne sont pas cochées, vertes ensuite (comme les
-          critères du valoriste). À la création, il faut les neuf pour enregistrer. %>
-      <div class="tri-checklist mb-3">
+          critères du valoriste). À la création, il faut les neuf pour enregistrer — exigence
+          suspendue provisoirement (Box::TRI_CHECKS_REQUIRED) : cases grises, facultatives, et message. %>
+      <div class="tri-checklist mb-3 <%= 'tri-checklist--optional' unless Box::TRI_CHECKS_REQUIRED %>">
         <div class="tri-checklist-head">
           <span><i class="fa-solid fa-clipboard-check me-1" aria-hidden="true"></i>J'ai vérifié ma caisse</span>
           <strong data-tri-checklist-target="count"><%= @box.tri_checks.size %> / <%= QualityCause::TRI_CHECKS.size %></strong>
         </div>
         <div class="tri-checklist-track"><div class="tri-checklist-fill" data-tri-checklist-target="fill"></div></div>
+        <% unless Box::TRI_CHECKS_REQUIRED %>
+          <p class="tri-checklist-soon">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <span><strong>Bientôt</strong> : les vérifications à cocher dépendront de la <strong>catégorie de jouets</strong>.
+              En attendant, je coche celles qui concernent ma caisse. Je peux enregistrer sans tout cocher.</span>
+          </p>
+        <% end %>
         <input type="hidden" name="box[tri_checks][]" value="">
         <div class="tri-checklist-grid">
           <% QualityCause::TRI_CHECKS.each do |check| %>

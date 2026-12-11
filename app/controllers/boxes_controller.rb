@@ -88,8 +88,9 @@ class BoxesController < ApplicationController
     authorize @box
     creating = @box.draft?
     @box.assign_attributes(box_params)
-    # À la création, la caisse n'est enregistrée que si le TRI a coché ses neuf vérifications.
-    if creating && !@box.tri_checked?
+    # À la création, la caisse n'est enregistrée que si le TRI a coché ses neuf vérifications
+    # (exigence suspendue provisoirement : voir Box::TRI_CHECKS_REQUIRED).
+    if creating && Box::TRI_CHECKS_REQUIRED && !@box.tri_checked?
       @box.errors.add(:base, "Cochez toutes les vérifications du tri avant d'enregistrer la caisse.")
       params[:new] = "true"
       return render :edit, status: :unprocessable_entity
