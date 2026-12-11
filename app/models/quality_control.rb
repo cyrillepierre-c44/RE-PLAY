@@ -5,15 +5,19 @@
 # Parcours : 1er tour → mise en vente, ou refus (jouet « CQ refusé », à
 # reprendre par l'opérateur). Après retraitement, 2e tour → mise en vente, ou
 # 2e refus : la boucle s'arrête, le jouet passe « À arbitrer » et un admin
-# choisit sa destination (vendre en l'état, vrac, don, rebut). Vrac, don et
-# rebut peuvent aussi être décidés dès le 1er tour.
+# choisit sa destination (vendre en l'état ou rebut). Le rebut peut aussi être
+# décidé dès le 1er tour. Vrac et don ne se décident plus au contrôle depuis le
+# 11/12/2026 (les anciens contrôles « vrac » / « don » restent dans l'historique).
+#
+# Le contrôle ne touche pas aux six critères du jouet : ils restent ce que
+# l'opérateur a saisi. Ce que le contrôleur a vu, ce sont les causes du refus
+# ou du rebut. La mise en vente exige le vrai prix du jouet (`real_price`) ;
+# `price` reste le prix suggéré par l'IA.
 class QualityControl
   # valeur du bouton → [décision enregistrée, statut du jouet]
   OUTCOMES = {
     "market" => %w[accepted market],
     "review" => %w[refused review],
-    "vrac" => %w[vrac vrac],
-    "don" => %w[don don],
     "suppr" => %w[discarded suppr]
   }.freeze
 
@@ -47,15 +51,15 @@ class QualityControl
     Toy.transaction do
       @check = build_check(decision, current_round, causes, comment) if record
       toy.assign_attributes(attributes.merge(status: status))
-      if decision == "refused"
-        toy.operator_note = nil # libère la note du tour suivant
-        # Une cause qui recoupe un critère le décoche : la carte du jouet dit la même chose que le refus.
-        QualityCause::CRITERIA.slice(*Array(causes)).each_value { |criterion| toy[criterion] = false }
-      end
+      toy.operator_note = nil if decision == "refused" # libère la note du tour suivant
       saved = toy.valid? && (!record || @check.valid?)
       copy_check_errors if record
-      if status == "market" && (toy.location.blank? || toy.location == Toy::WAITING_LOCATION)
-        toy.errors.add(:base, "L'emplacement est obligatoire pour la mise en vente")
+      if decision == "discarded" && @check.causes.empty?
+        add_error("Problèmes détectés à cocher : au moins un problème")
+        saved = false
+      end
+      if status == "market" && toy.real_price.blank?
+        add_error("Le vrai prix du jouet est obligatoire pour la mise en vente")
         saved = false
       end
       raise ActiveRecord::Rollback unless saved
@@ -75,7 +79,7 @@ class QualityControl
     # validation ne doit pas rester accroché à l'historique affiché du jouet.
     QualityCheck.new(
       toy: toy, round: current_round, decision: decision, checker: @checker, operator_id: toy.operator_id,
-      causes: decision == "refused" ? Array(causes).compact_blank : [],
+      causes: %w[refused discarded].include?(decision) ? Array(causes).compact_blank : [],
       cq_comment: comment.to_s.strip.presence, operator_comment: toy.operator_note.presence
     )
   end

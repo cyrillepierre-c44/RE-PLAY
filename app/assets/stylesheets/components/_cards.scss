@@ -1048,12 +1048,30 @@ a.toy-card {
   font-size: 0.8rem;
   font-weight: 700;
 }
+// Causes cochées par le contrôle qualité, dans un tour passé : pictogramme orange sur fond gris.
+.quality-cause-pill--cq { padding: 0.3rem 0.75rem; font-size: 0.85rem;
+  i { color: #F97316; font-size: 1.15rem; } }
 
 // Critère décoché à l'instant parce qu'une cause du contrôle vient d'être cochée.
-.condition-toggle-label.is-linked { outline: 3px solid #F97316; outline-offset: 2px; }
+// Contrôle qualité : les six critères saisis par l'opérateur, figés (non cliquables).
+.verify-conditions--frozen .condition-toggle-label {
+  cursor: default;
+  &:hover { border-color: transparent; }
+  &.is-ok { background: rgba($mint, 0.15); color: darken($mint, 15%); border-color: rgba($mint, 0.3); }
+}
+.verify-field-label { display: block; font-size: 0.75rem; font-weight: 700; color: #6B7280; margin-bottom: 0.2rem; }
+.verify-input--frozen { background: rgba($navy, 0.05); color: $navy; font-weight: 700; cursor: default;
+  &.is-empty { color: #6B7280; font-weight: 400; } }
+// Fenêtre « problèmes détectés » du refus et du rebut.
+.cq-decision-modal {
+  .cq-decision-question { display: block; font-size: 0.9rem; font-weight: 700; color: $navy; margin-bottom: 0.6rem; }
+  .cq-decision-hint { flex: 1 1 100%; margin: 0; font-size: 0.8rem; font-weight: 700; color: #5B6472; text-align: center; }
+  .cq-decision-confirm { font-weight: 700; border: 1.5px solid transparent;
+    &:disabled { opacity: 0.45; } }
+  .cq-decision-confirm--review { background: rgba(#F97316, 0.15); color: darken(#F97316, 18%); border-color: rgba(#F97316, 0.35); }
+  .cq-decision-confirm--suppr { background: rgba($danger-red, 0.12); color: $danger-red; border-color: rgba($danger-red, 0.25); }
+}
 
-.verify-btn.verify-btn-vrac,
-.verify-btn.verify-btn-don { background: rgba($sky, 0.2); color: darken($sky, 30%); }
 
 .reassign-box {
   border-top: 1px dashed rgba($navy, 0.2);

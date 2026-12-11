@@ -35,7 +35,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     box = create_box
     touch(box, operator)
     2.times do |i|
-      toy = create_toy(box: box, operator: operator, location: "Rack A")
+      toy = create_toy(box: box, operator: operator, real_price: 5)
       QualityControl.new(toy, checker: admin).decide(outcome: i.zero? ? "market" : "review",
                                                      causes: %w[nettoyage], comment: "Encore sale")
     end

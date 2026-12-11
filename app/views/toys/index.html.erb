@@ -223,8 +223,8 @@
               <% else %>
                 <div class="toy-card-no-img"><i class="fa-solid fa-image"></i></div>
               <% end %>
-              <% if toy.price.present? %>
-                <div class="toy-card-price-badge"><%= toy.price.to_i %> €</div>
+              <% if toy_price_label(toy) %>
+                <div class="toy-card-price-badge"><%= toy_price_label(toy) %></div>
               <% end %>
               <% if toy.suppr? %>
                 <span class="status-dot status-dot-deleted toy-card-status-dot" title="Jeté"></span>

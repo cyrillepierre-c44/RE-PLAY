@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_16_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -273,6 +273,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_200000) do
     t.text "operator_note"
     t.boolean "playable"
     t.decimal "price"
+    t.decimal "real_price"
     t.boolean "safe", default: false
     t.boolean "sold", default: false, null: false
     t.string "status", default: "pending", null: false

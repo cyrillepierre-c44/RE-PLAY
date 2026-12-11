@@ -31,8 +31,8 @@
         <% else %>
           <div class="detail-card-no-photo"><i class="fa-solid fa-image"></i></div>
         <% end %>
-        <% if @toy.price.present? %>
-          <div class="toy-card-price-badge"><%= @toy.price.to_i %> €</div>
+        <% if toy_price_label(@toy) %>
+          <div class="toy-card-price-badge"><%= toy_price_label(@toy) %></div>
         <% elsif @toy.pricing_blocked? %>
           <div class="toy-card-price-badge" style="background:rgba(180,83,9,0.85); font-size:0.65rem; padding:0.2rem 0.5rem;" title="<%= Toy::PRICING_BLOCKED_NOTE %>">
             <i class="fa-solid fa-pen"></i> prix à saisir

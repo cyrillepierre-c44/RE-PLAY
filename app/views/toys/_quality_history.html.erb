@@ -9,11 +9,12 @@
       · <%= { "accepted" => "validé", "refused" => "refusé", "vrac" => "vrac", "don" => "don", "discarded" => "jeté" }[check.decision] %>
       le <%= check.created_at.in_time_zone(WorkingDays::ZONE).strftime("%d/%m/%Y") %>
     </div>
+    <%# Ce que le contrôleur a coché : pictogrammes orange (couleur du « CQ refusé ») sur fond gris %>
     <% if check.causes.any? %>
       <div class="quality-round-causes">
         <% check.causes.each do |key| %>
           <% cause = QualityCause.cq(key) %>
-          <span class="quality-cause-pill"><i class="fa-solid <%= cause&.icon %>" aria-hidden="true"></i> <%= cause&.label || key %></span>
+          <span class="quality-cause-pill quality-cause-pill--cq"><i class="fa-solid <%= cause&.icon %>" aria-hidden="true"></i> <%= cause&.label || key %></span>
         <% end %>
       </div>
     <% end %>

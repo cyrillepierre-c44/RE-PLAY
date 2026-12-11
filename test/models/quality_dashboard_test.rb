@@ -9,7 +9,7 @@ class QualityDashboardTest < ActiveSupport::TestCase
   end
 
   def check(operator, decision, causes: [], comment: nil)
-    toy = create_toy(operator: operator, location: "Rack A")
+    toy = create_toy(operator: operator, real_price: 5)
     control = QualityControl.new(toy, checker: @admin)
     assert control.decide(outcome: decision, causes: causes, comment: comment), toy.errors.full_messages.to_sentence
     toy
@@ -19,7 +19,7 @@ class QualityDashboardTest < ActiveSupport::TestCase
     3.times { check(@alice, "market") }
     check(@alice, "review", causes: %w[nettoyage completude], comment: "Sale et incomplet")
     check(@bob, "review", causes: %w[completude], comment: "Incomplet")
-    check(@bob, "don", comment: "Trop usé") # ni bon ni non conforme
+    check(@bob, "suppr", causes: %w[abime], comment: "Trop usé") # ni bon ni non conforme : ses causes ne comptent pas
 
     q = QualityDashboard.new(@range)
     assert_equal [5, 3, 60, 40], [q.valo_total, q.valo_ok, q.fpy_valo, q.nc_rate]
