@@ -146,16 +146,13 @@
               <div class="modal-body" style="padding:1.25rem;">
                 <p class="cq-decision-question"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Problèmes détectés</p>
                 <%= render "shared/cause_chips", causes: QualityCause::CQ_OFFERED, name: "quality[causes][]", selected: input[:causes], prefix: "cq_cause", tone: :cq %>
-
-                <label for="cq_decision_comment" class="cq-decision-question mt-3">
-                  <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Commentaire du contrôle qualité · obligatoire
-                </label>
-                <textarea id="cq_decision_comment" rows="3" class="form-control verify-input"
-                          placeholder="Vide — à remplir par le contrôle qualité" data-cq-decision-target="comment"></textarea>
               </div>
               <div class="modal-footer" style="border-top:1px solid rgba(0,0,0,0.08); padding:0.75rem 1.25rem; gap:0.5rem;">
+                <%# Le commentaire reste sur la page (pas dans la fenêtre) : s'il est vide, on le dit ici. %>
                 <p class="cq-decision-hint" data-cq-decision-target="hint">
-                  <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>Je coche au moins un problème et j'écris un commentaire.
+                  <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>
+                  <span data-cq-decision-target="needCause">Je coche au moins un problème.</span>
+                  <span data-cq-decision-target="needComment" hidden>Il manque le commentaire du contrôle qualité : je ferme et je l'écris.</span>
                 </p>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
                 <% unless @toy.arbitrage? %>

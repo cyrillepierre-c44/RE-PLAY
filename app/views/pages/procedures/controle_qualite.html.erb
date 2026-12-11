@@ -22,11 +22,11 @@
         <li><strong>Le commentaire du contrôle qualité</strong>.</li>
       </ul>
       <figure class="procedure-shot procedure-shot--phone">
-        <%= image_tag "procedures/cq-problemes.jpg", alt: "Fenêtre ouverte par Revaloriser : les problèmes détectés à cocher, dont deux en orange, le commentaire et le bouton Confirmer le refus", loading: "lazy" %>
+        <%= image_tag "procedures/cq-problemes.jpg", alt: "Fenêtre ouverte par Revaloriser : les problèmes détectés à cocher, dont deux en orange, et le bouton Confirmer le refus", loading: "lazy" %>
         <figcaption>La fenêtre des problèmes détectés</figcaption>
       </figure>
       <ul class="procedure-list">
-        <li><strong>Les problèmes détectés</strong> n'apparaissent que si vous touchez <strong>Revaloriser</strong> ou <strong>Jeter</strong> : une fenêtre s'ouvre avec <%= QualityCause::CQ_OFFERED.size %> causes à cocher (légende dépliable) et le commentaire. Le bouton de confirmation se libère dès qu'une cause est cochée et le commentaire écrit.</li>
+        <li><strong>Les problèmes détectés</strong> n'apparaissent que si vous touchez <strong>Revaloriser</strong> ou <strong>Jeter</strong> : une fenêtre s'ouvre avec <%= QualityCause::CQ_OFFERED.size %> causes à cocher (légende dépliable). Écrivez d'abord le commentaire du contrôle qualité sur la page : le bouton de confirmation se libère dès qu'une cause est cochée et que ce commentaire est rempli.</li>
       </ul>
     </div>
   </section>
