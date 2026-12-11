@@ -12,10 +12,16 @@
 #   échantillon de 10 jouets bascule de 10 points à chaque refus. D'où le seuil
 #   `min_sample` (réglable) sous lequel aucun pourcentage n'est affiché, et la
 #   vue du jour (`daily?`) qui suit le stock : NC ouvertes, reçues, retraitées.
+# - Le TRI n'est mesuré que depuis le 07/12/2026 (TRI_MEASURED_SINCE) : avant, les raisons
+#   d'écarter un jouet n'étaient pas enregistrées, et le calcul donnait 100 % à tort. Une
+#   période entièrement antérieure affiche « non mesuré » ; une période à cheval ne compte
+#   que les jouets sortis depuis cette date (`tri_toys`). Avant cette date aussi, les
+#   contrôles VALO sont reconstitués depuis l'ancien journal (`quality:backfill`) : approximatifs.
 # - Délais en jours ouvrés (WorkingDays).
 # - « En ce moment » ne dépend pas de la période : c'est l'état de l'atelier.
 class QualityDashboard
   TOP_CAUSES = 5
+  TRI_MEASURED_SINCE = Time.find_zone(WorkingDays::ZONE).local(2026, 12, 7)
   WEEKS = 8
 
   attr_reader :range, :setting
@@ -149,15 +155,25 @@ class QualityDashboard
 
   # ── TRI ─────────────────────────────────────────────────────────────────
   def toys_out
-    @toys_out ||= Toy.not_draft.where(created_at: range).pluck(:id, :box_id, :status, :discard_causes, :operator_id)
-                     .map do |id, box_id, status, causes, operator_id|
-                       { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id }
+    @toys_out ||= Toy.not_draft.where(created_at: range)
+                     .pluck(:id, :box_id, :status, :discard_causes, :operator_id, :created_at)
+                     .map do |id, box_id, status, causes, operator_id, created_at|
+                       { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id, created_at: created_at }
                      end
   end
 
-  def tri_rejects = toys_out.select { |toy| toy[:causes].intersect?(QualityCause::TRI_KEYS) }
+  # Le TRI est-il mesuré sur (au moins une partie de) la période ? Et sur une partie seulement ?
+  def tri_measured? = range.end >= TRI_MEASURED_SINCE
+  def tri_partial? = tri_measured? && range.begin < TRI_MEASURED_SINCE
+  def reconstructed? = range.begin < TRI_MEASURED_SINCE
+  def measured_since_label = TRI_MEASURED_SINCE.strftime("%d/%m/%Y")
+
+  # Jouets sortis des caisses depuis que les raisons d'écarter sont enregistrées : la base du TRI.
+  def tri_toys = @tri_toys ||= toys_out.select { |toy| toy[:created_at] >= TRI_MEASURED_SINCE }
+
+  def tri_rejects = tri_toys.select { |toy| toy[:causes].intersect?(QualityCause::TRI_KEYS) }
   def valo_rejects = toys_out.select { |toy| toy[:causes].any? && !toy[:causes].intersect?(QualityCause::TRI_KEYS) }
-  def fpy_tri = rate(toys_out.size - tri_rejects.size, toys_out.size)
+  def fpy_tri = rate(tri_toys.size - tri_rejects.size, tri_toys.size)
 
   def discard_rows
     @discard_rows ||= begin
@@ -172,9 +188,9 @@ class QualityDashboard
   # Une ligne par responsable de caisse (créateur = auteur de la 1re action sur la caisse).
   def sorter_rows
     @sorter_rows ||= begin
-      creators = box_creators(toys_out.map { |toy| toy[:box_id] }.uniq)
+      creators = box_creators(tri_toys.map { |toy| toy[:box_id] }.uniq)
       users = User.where(id: creators.values.uniq).index_by(&:id)
-      rows = toys_out.group_by { |toy| creators[toy[:box_id]] }.map do |user_id, toys|
+      rows = tri_toys.group_by { |toy| creators[toy[:box_id]] }.map do |user_id, toys|
         rejected = toys.count { |toy| toy[:causes].intersect?(QualityCause::TRI_KEYS) }
         { user: users[user_id], id: user_id, total: toys.size, rejected: rejected, fpy: rate(toys.size - rejected, toys.size),
           reliable: reliable?(toys.size) }

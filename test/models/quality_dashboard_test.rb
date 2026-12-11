@@ -156,4 +156,28 @@ class QualityDashboardTest < ActiveSupport::TestCase
     assert_empty q.operator_rows
     assert_equal QualityDashboard::WEEKS, q.weekly.size
   end
+
+  test "TRI : non mesuré avant le 07/12/2026, compté seulement depuis cette date sur une période à cheval" do
+    since = QualityDashboard::TRI_MEASURED_SINCE
+    box = create_box
+    3.times { create_toy(box: box, operator: @alice, created_at: since - 3.days) }
+
+    before = QualityDashboard.new((since - 7.days)..(since - 1.second))
+    assert_not before.tri_measured?
+    assert_nil before.fpy_tri, "jamais 100 % par défaut : les raisons d'écarter n'étaient pas enregistrées"
+    assert_empty before.sorter_rows
+    assert_equal 3, before.activity_total[:total], "l'activité par personne, elle, reste comptée"
+
+    create_toy(box: box, operator: @alice, created_at: since + 1.hour)
+    create_toy(box: box, operator: @alice, status: "suppr", discard_causes: %w[dangereux], created_at: since + 2.hours)
+    straddling = QualityDashboard.new((since - 7.days)..(since + 1.day))
+    assert straddling.tri_partial?
+    assert_equal [2, 50], [straddling.tri_toys.size, straddling.fpy_tri]
+    assert_equal 5, straddling.toys_out.size
+
+    after = QualityDashboard.new(since..(since + 1.day))
+    assert_not after.tri_partial?
+    assert_not after.reconstructed?
+    assert_equal 50, after.fpy_tri
+  end
 end

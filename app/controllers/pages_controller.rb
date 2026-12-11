@@ -147,15 +147,20 @@ class PagesController < ApplicationController
     render layout: false
   end
 
-  PERIOD_NAMES = { "today" => "Aujourd'hui", "prev_day" => "Dernier jour ouvré", "last_week" => "Semaine dernière",
-                   "four_weeks" => "4 dernières semaines", "month" => "Mois en cours", "custom" => "Dates libres" }.freeze
+  # Pastilles de période du tableau de bord, dans l'ordre d'affichage : clé => [pastille, nom en clair].
+  # « 4 semaines » a été retiré le 11/12/2026 (remplacé par semaine / mois, en cours et précédent).
+  PERIODS = { "today" => ["Aujourd'hui", "Aujourd'hui"], "prev_day" => ["Hier", "Dernier jour ouvré"],
+              "week" => ["Cette semaine", "Semaine en cours"], "last_week" => ["Semaine dernière", "Semaine dernière"],
+              "month" => ["Ce mois", "Mois en cours"], "last_month" => ["Mois dernier", "Mois dernier"],
+              "custom" => ["Dates libres", "Dates libres"] }.freeze
+  helper_method def period_pills = PERIODS.transform_values(&:first)
 
   # Période en clair, pour l'en-tête des documents imprimés.
   def period_label
     range = period_range
     first, last = [range.begin, range.end].map { |time| time.strftime("%d/%m/%Y") }
     dates = first == last ? "le #{first}" : "du #{first} au #{last}"
-    "#{PERIOD_NAMES.fetch(@period, 'Période')} · #{dates}"
+    "#{PERIODS.fetch(@period, ['', 'Dernier jour ouvré']).last} · #{dates}"
   end
   helper_method :period_label
 
@@ -173,8 +178,9 @@ class PagesController < ApplicationController
     return parse_custom_range               if @period == "custom"
     return last_week_range                  if @period == "last_week"
     return Time.current.beginning_of_day..Time.current.end_of_day if @period == "today"
-    return 27.days.ago.beginning_of_day..Time.current.end_of_day if @period == "four_weeks"
+    return Time.current.beginning_of_week(:monday)..Time.current.end_of_day if @period == "week"
     return Time.current.beginning_of_month..Time.current.end_of_day if @period == "month"
+    return 1.month.ago.beginning_of_month..1.month.ago.end_of_month if @period == "last_month"
 
     prev = previous_working_day
     prev.beginning_of_day..prev.end_of_day

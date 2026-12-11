@@ -18,7 +18,7 @@
 
     <%# Période + impression %>
     <div class="period-pills mb-3">
-      <% [["today", "Aujourd'hui"], ["prev_day", "Hier"], ["last_week", "Semaine"], ["four_weeks", "4 semaines"], ["month", "Mois"], ["custom", "Dates libres"]].each do |val, label| %>
+      <% period_pills.each do |val, label| %>
         <button type="button"
                 class="period-pill <%= 'active' if @period == val %>"
                 aria-pressed="<%= @period == val %>"

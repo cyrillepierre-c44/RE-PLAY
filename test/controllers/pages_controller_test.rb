@@ -42,10 +42,15 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     create_toy(box: box, operator: operator, status: "suppr", discard_causes: %w[dangereux])
 
     sign_in admin
-    %w[today four_weeks month last_week prev_day].each do |period|
+    %w[today week last_week month last_month prev_day].each do |period|
       get dashboard_path(period: period)
       assert_response :success, "période #{period}"
     end
+    assert_equal ["Aujourd'hui", "Hier", "Cette semaine", "Semaine dernière", "Ce mois", "Mois dernier", "Dates libres"],
+                 css_select(".period-pill[data-period]").map { |pill| pill.text.strip }
+    # avant la mise en service du suivi qualité : TRI « non mesuré », jamais 100 %
+    get dashboard_path(period: "custom", start_date: "2026-11-02", end_date: "2026-11-08")
+    assert_select ".quality-empty", text: /Non mesuré avant le 07\/12\/2026/
     # 2 jouets contrôlés : sous le seuil, pas de pourcentage ; sur une journée, vue « suivi du jour »
     get dashboard_path(period: "today")
     assert_select ".quality-hero", count: 0
@@ -56,12 +61,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     QualityCheck.refused.last.update!(reworked_at: Time.current)
     get dashboard_path(period: "today")
     assert_select ".quality-table th", text: "Retraités"
-    get dashboard_path(period: "four_weeks")
+    get dashboard_path(period: "month")
     assert_select ".quality-table th", text: "Délai moyen"
     QualityCheck.refused.last.update!(reworked_at: nil)
     get dashboard_path(period: "today")
     assert_select ".quality-stock-bar .quality-stock-ontime", text: "1" # le refus du jour, dans les délais
-    get dashboard_path(period: "four_weeks")
+    get dashboard_path(period: "month")
     assert_select ".quality-small-sample", text: "1 sur 2"
 
     QualitySetting.current.update!(min_sample: 1)
