@@ -18,13 +18,15 @@
           <tbody>
             <tr><th scope="row">Aujourd'hui</th><td>La journée en cours.</td></tr>
             <tr><th scope="row">Hier</th><td>Le dernier jour ouvré : le lundi, c'est le vendredi.</td></tr>
-            <tr><th scope="row">Semaine</th><td>La semaine précédente, du lundi au dimanche.</td></tr>
-            <tr><th scope="row">4 semaines</th><td>Les 28 derniers jours.</td></tr>
-            <tr><th scope="row">Mois</th><td>Depuis le 1<sup>er</sup> du mois en cours.</td></tr>
+            <tr><th scope="row">Cette semaine</th><td>Depuis lundi.</td></tr>
+            <tr><th scope="row">Semaine dernière</th><td>La semaine précédente, du lundi au dimanche.</td></tr>
+            <tr><th scope="row">Ce mois</th><td>Depuis le 1<sup>er</sup> du mois en cours.</td></tr>
+            <tr><th scope="row">Mois dernier</th><td>Le mois précédent, en entier.</td></tr>
             <tr><th scope="row">Dates libres</th><td>Deux dates à choisir.</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Le suivi qualité est en service depuis le <%= QualityDashboard::TRI_MEASURED_SINCE.strftime("%d/%m/%Y") %>. Pour une période plus ancienne, le Bon du 1<sup>er</sup> coup du TRI affiche « non mesuré » et celui de la VALO est reconstitué depuis l'ancien journal, donc approximatif.</p>
     </div>
   </section>
 

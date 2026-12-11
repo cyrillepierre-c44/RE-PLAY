@@ -52,10 +52,12 @@
     <% [
          { title: "Atelier VALO", value: q.fpy_valo, target: s.target_valo, bad: "NC", total: q.valo_total,
            line: "#{q.valo_ok} validés du 1er coup sur #{q.valo_total} jouets contrôlés sur la période",
-           empty: "Aucun jouet contrôlé sur la période." },
-         { title: "Atelier TRI", value: q.fpy_tri, target: s.target_tri, bad: "Jetés", total: q.toys_out.size,
-           line: "#{q.toys_out.size - q.tri_rejects.size} gardés sur #{q.toys_out.size} jouets sortis des caisses sur la période",
-           empty: "Aucun jouet sorti des caisses sur la période." }
+           empty: "Aucun jouet contrôlé sur la période.",
+           note: (q.reconstructed? ? "Avant le #{q.measured_since_label}, les contrôles sont reconstitués depuis l'ancien journal : chiffre approximatif." : nil) },
+         { title: "Atelier TRI", value: q.fpy_tri, target: s.target_tri, bad: "Jetés", total: q.tri_toys.size,
+           line: "#{q.tri_toys.size - q.tri_rejects.size} gardés sur #{q.tri_toys.size} jouets sortis des caisses #{q.tri_partial? ? "depuis le #{q.measured_since_label}" : 'sur la période'}",
+           empty: (q.tri_measured? ? "Aucun jouet sorti des caisses sur la période." : "Non mesuré avant le #{q.measured_since_label} : les raisons d'écarter un jouet ne sont enregistrées que depuis cette date."),
+           note: (q.tri_partial? ? "Le TRI n'est mesuré que depuis le #{q.measured_since_label} : les jours d'avant ne sont pas comptés." : nil) }
        ].each do |card| %>
       <div class="col-12 col-lg-6">
         <div class="detail-card p-4 h-100 quality-card">
@@ -90,6 +92,9 @@
                 <i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>Objectif atteint.
               <% end %>
             </p>
+          <% end %>
+          <% if card[:note] && card[:total].positive? %>
+            <p class="quality-period-note mt-2 mb-0"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i><%= card[:note] %></p>
           <% end %>
         </div>
       </div>
@@ -412,7 +417,7 @@
         <h3 class="quality-h3">TRI par responsable de caisse</h3>
         <p class="quality-sub">La personne qui crée la caisse répond des jouets mis dedans. Un jouet jeté à l'entrée de la VALO pour une cause que le TRI devait écarter compte contre le TRI. Pointillé = objectif <%= s.target_tri %> %.</p>
         <% if q.sorter_rows.empty? %>
-          <p class="quality-empty mb-0">Aucun jouet sorti des caisses sur la période.</p>
+          <p class="quality-empty mb-0"><%= q.tri_measured? ? "Aucun jouet sorti des caisses sur la période." : "Non mesuré avant le #{q.measured_since_label}." %></p>
         <% else %>
           <div class="table-responsive">
             <table class="quality-table">
