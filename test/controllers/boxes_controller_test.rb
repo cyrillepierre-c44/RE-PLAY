@@ -82,15 +82,19 @@ class BoxesControllerTest < ActionDispatch::IntegrationTest
 
     # étape 2 : les neuf vérifications du tri sont exigées pour enregistrer
     assert_select "input[name='box[tri_checks][]'][type=checkbox]", count: 0 # (page précédente : redirection)
-    get edit_box_path(draft, new: true)
-    assert_select "input[name='box[tri_checks][]'][type=checkbox]", count: QualityCause::TRI_CHECKS.size
-    patch box_path(draft), params: { box: { nb_toys: 3, tri_checks: QualityCause::TRI_CHECK_KEYS.first(8) } }
-    assert_response :unprocessable_entity
-    assert draft.reload.draft?
-    assert_select ".alert", text: /Cochez toutes les vérifications du tri/
-    assert_select "input[name='box[tri_checks][]'][checked]", count: 8 # la saisie est conservée
+    stub_const(Box, :TRI_CHECKS_REQUIRED, true) do
+      get edit_box_path(draft, new: true)
+      assert_select "input[name='box[tri_checks][]'][type=checkbox]", count: QualityCause::TRI_CHECKS.size
+      assert_select ".tri-checklist-soon", count: 0
+      assert_select "form[data-tri-checklist-required-value=true]"
+      patch box_path(draft), params: { box: { nb_toys: 3, tri_checks: QualityCause::TRI_CHECK_KEYS.first(8) } }
+      assert_response :unprocessable_entity
+      assert draft.reload.draft?
+      assert_select ".alert", text: /Cochez toutes les vérifications du tri/
+      assert_select "input[name='box[tri_checks][]'][checked]", count: 8 # la saisie est conservée
 
-    patch box_path(draft), params: { box: { nb_toys: 3, tri_checks: QualityCause::TRI_CHECK_KEYS } }
+      patch box_path(draft), params: { box: { nb_toys: 3, tri_checks: QualityCause::TRI_CHECK_KEYS } }
+    end
     assert draft.reload.pending?
     assert draft.tri_checked?
     get box_path(draft)
@@ -101,6 +105,29 @@ class BoxesControllerTest < ActionDispatch::IntegrationTest
     patch box_path(@box), params: { box: { nb_toys: 7 } }
     assert_redirected_to box_path(@box)
     assert_equal 7, @box.reload.nb_toys
+  end
+
+  # PROVISOIRE : à retirer quand Box::TRI_CHECKS_REQUIRED repasse à true.
+  test "vérifications du tri provisoirement facultatives : la caisse s'enregistre sans tout cocher" do
+    assert_not Box::TRI_CHECKS_REQUIRED
+    sign_in @user
+    post boxes_path, params: { new_flow: true, box: { category_id: default_category.id } }
+    draft = Box.last
+    get edit_box_path(draft, new: true)
+    assert_select "input[name='box[tri_checks][]'][type=checkbox]", count: QualityCause::TRI_CHECKS.size
+    assert_select ".tri-checklist--optional .tri-checklist-soon", text: /dépendront de la\s+catégorie de jouets/
+    assert_select "form[data-tri-checklist-required-value=false]"
+
+    patch box_path(draft), params: { box: { nb_toys: 3, tri_checks: QualityCause::TRI_CHECK_KEYS.first(2) } }
+    assert_redirected_to box_path(draft)
+    assert draft.reload.pending?
+    assert_equal 2, draft.tri_checks.size
+    get box_path(draft)
+    assert_select ".tri-verified", count: 0
+
+    post boxes_path, params: { new_flow: true, box: { category_id: default_category.id } }
+    patch box_path(Box.last), params: { box: { nb_toys: 3, tri_checks: [""] } }
+    assert Box.last.pending?
   end
 
   test "une caisse en brouillon n'apparaît pas chez un autre employé" do

@@ -61,17 +61,22 @@
     <div>
       <h2>Étiqueter, vérifier et compléter la caisse</h2>
       <figure class="procedure-shot procedure-shot--phone">
-        <%= image_tag "procedures/tri-etiquette.jpg", alt: "Numéro de la caisse en grand, puis les neuf vérifications du tri à cocher, dont six déjà en vert, le compteur 6 / 9 et le bouton d'enregistrement encore bloqué", loading: "lazy" %>
+        <%= image_tag "procedures/tri-etiquette.jpg", alt: (Box::TRI_CHECKS_REQUIRED ? "Numéro de la caisse en grand, puis les neuf vérifications du tri à cocher, dont six déjà en vert, le compteur 6 / 9 et le bouton d'enregistrement encore bloqué" : "Numéro de la caisse en grand, un message annonçant que les vérifications dépendront bientôt de la catégorie, puis les neuf vérifications du tri, dont six cochées en vert et trois en gris, et le bouton d'enregistrement"), loading: "lazy" %>
         <figcaption>Le numéro, puis mes <%= QualityCause::TRI_CHECKS.size %> vérifications</figcaption>
       </figure>
       <ol class="procedure-list">
         <li>J'écris le numéro affiché en grand (par exemple <strong>C712</strong>) sur l'étiquette de la caisse.</li>
-        <li><strong>Je vérifie ma caisse</strong> : je touche les <%= QualityCause::TRI_CHECKS.size %> cases une par une, après avoir vraiment regardé. Une case <strong>rouge</strong> n'est pas encore vérifiée, une case <strong>verte</strong> l'est.</li>
+        <li><strong>Je vérifie ma caisse</strong> : je touche les <%= QualityCause::TRI_CHECKS.size %> cases une par une, après avoir vraiment regardé. <% if Box::TRI_CHECKS_REQUIRED %>Une case <strong>rouge</strong> n'est pas encore vérifiée, une case <strong>verte</strong> l'est.<% else %>Une case <strong>grise</strong> n'est pas cochée, une case <strong>verte</strong> est vérifiée.<% end %></li>
         <li>J'écris le <strong>nombre de jouets</strong> que j'ai mis dans la caisse. Il sert à suivre l'avancement.</li>
         <li>J'enregistre avec le bouton <span class="procedure-pill procedure-pill--coral"><i class="fa-solid fa-check" aria-hidden="true"></i></span>.</li>
       </ol>
+      <% if Box::TRI_CHECKS_REQUIRED %>
       <p><span class="procedure-pill procedure-pill--red">6 / <%= QualityCause::TRI_CHECKS.size %></span> Tant que toutes les cases ne sont pas vertes, le bouton d'enregistrement reste bloqué.
          <span class="procedure-pill"><i class="fa-solid fa-circle-check" aria-hidden="true" style="color:#0B7F68;"></i> <%= QualityCause::TRI_CHECKS.size %> / <%= QualityCause::TRI_CHECKS.size %></span> Tout est vert : j'ai bien fait mon travail, je peux enregistrer.</p>
+      <% else %>
+        <%# PROVISOIRE : voir Box::TRI_CHECKS_REQUIRED %>
+        <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <strong>En ce moment</strong>, je peux enregistrer sans tout cocher : je coche les vérifications qui concernent ma caisse. <strong>Bientôt</strong>, les vérifications à cocher dépendront de la catégorie de jouets.</p>
+      <% end %>
       <h3>Mes <%= QualityCause::TRI_CHECKS.size %> vérifications</h3>
       <%= render "pages/procedures/causes", causes: QualityCause::TRI_CHECKS %>
       <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Tant que je n'ai pas appuyé sur ✓, la caisse n'existe pas pour mes collègues. Une fois enregistrée, sa fiche affiche « Tri vérifié ».</p>
