@@ -50,6 +50,7 @@ class Toy < ApplicationRecord
   validates :status, presence: true
   validate :category_is_a_toy_category
   validate :discard_causes_are_known
+  validates :real_price, numericality: { greater_than_or_equal_to: 0, message: "doit être un nombre" }, allow_nil: true
   # Photo obligatoire pour enregistrer le formulaire du jouet (`toys#update`, contexte `:form`),
   # décidé avec Cyrille le 30/11/2026 : environ un jouet par jour était enregistré sans photo,
   # donc sans prix IA. Pas une validation générale : les brouillons, les jouets écartés à

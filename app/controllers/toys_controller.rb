@@ -268,7 +268,6 @@ class ToysController < ApplicationController
     cq = params[:quality] || {}
 
     attributes = verify_params
-    attributes.delete(:location) if attributes[:location].blank? # champ vidé à l'affichage tant qu'il n'est pas fixé
 
     if @control.decide(outcome: params[:status].to_s, causes: cq[:causes], comment: cq[:comment],
                        attributes: attributes)
@@ -364,7 +363,13 @@ class ToysController < ApplicationController
 
   def verify_params
     # :status exclu — la décision passe par QualityControl (bouton `status` hors `toy`).
-    params.require(:toy).permit(:category_id, :french, :ce_mark, :safe, :clean, :barcode, :complete, :playable, :photo,
-                                :price, :location)
+    # Les six critères, le prix suggéré par l'IA et l'emplacement ne se modifient plus au contrôle.
+    permitted = params.fetch(:toy, {}).permit(:category_id, :photo, :real_price)
+    # « 12,50 € » → 12.5 ; une saisie illisible reste telle quelle et est refusée par la validation.
+    if permitted.key?(:real_price)
+      typed = permitted[:real_price].to_s.tr(",", ".").delete(" €")
+      permitted[:real_price] = typed.presence
+    end
+    permitted
   end
 end

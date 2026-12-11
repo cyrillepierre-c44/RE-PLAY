@@ -52,6 +52,19 @@ module ApplicationHelper
   TOY_THUMB_TRANSFORMATION = { width: 720, height: 400, crop: :fill, gravity: :center,
                                quality: :auto, fetch_format: :auto }.freeze
 
+  # Prix affiché sur une carte ou une fiche : le vrai prix fixé au contrôle qualité
+  # s'il existe, sinon le prix suggéré par l'IA. « 12 € », ou « 12,50 € » s'il y a des centimes.
+  def toy_price_label(toy)
+    euros(toy.real_price || toy.price)
+  end
+
+  def euros(amount)
+    return if amount.nil?
+
+    whole = amount.to_d == amount.to_d.round
+    "#{number_with_precision(amount, precision: whole ? 0 : 2, separator: ',', delimiter: '')} €"
+  end
+
   def toy_thumb_tag(toy)
     blob = toy.photo.blob
     src = if defined?(ActiveStorage::Service::CloudinaryService) && blob.service.is_a?(ActiveStorage::Service::CloudinaryService)

@@ -15,7 +15,7 @@
     </h1>
   </div>
 
-  <%= simple_form_for(@toy, url: confirm_verify_toy_path(@toy), method: :patch, html: { data: { controller: "cause-criteria" } }) do |f| %>
+  <%= simple_form_for(@toy, url: confirm_verify_toy_path(@toy), method: :patch, html: { data: { controller: "cq-decision" } }) do |f| %>
 
     <div class="row g-3">
 
@@ -35,49 +35,17 @@
       <%# ── Champs & conditions ── %>
       <div class="col-12 col-md-8">
 
-        <%# Conditions toggle %>
-        <div class="verify-conditions mb-3">
-          <input type="hidden" name="toy[french]" value="0">
-          <input type="checkbox" name="toy[french]" value="1" id="toggle-french" class="condition-toggle-input" <%= 'checked' if @toy.french? %>>
-          <label for="toggle-french" class="condition-toggle-label">
-            <i class="fa-solid fa-flag"></i>
-            <span>Français</span>
-          </label>
-
-          <input type="hidden" name="toy[ce_mark]" value="0">
-          <input type="checkbox" name="toy[ce_mark]" value="1" id="toggle-ce-mark" class="condition-toggle-input" <%= 'checked' if @toy.ce_mark? %>>
-          <label for="toggle-ce-mark" class="condition-toggle-label">
-            <i class="fa-solid fa-award"></i>
-            <span>CE / Marque</span>
-          </label>
-
-          <input type="hidden" name="toy[safe]" value="0">
-          <input type="checkbox" name="toy[safe]" value="1" id="toggle-safe" class="condition-toggle-input" <%= 'checked' if @toy.safe? %>>
-          <label for="toggle-safe" class="condition-toggle-label">
-            <i class="fa-solid fa-lock"></i>
-            <span>Sécurité</span>
-          </label>
-
-          <input type="hidden" name="toy[complete]" value="0">
-          <input type="checkbox" name="toy[complete]" value="1" id="toggle-complete" class="condition-toggle-input" <%= 'checked' if @toy.complete? %>>
-          <label for="toggle-complete" class="condition-toggle-label">
-            <i class="fa-solid fa-list-check"></i>
-            <span>Complet</span>
-          </label>
-
-          <input type="hidden" name="toy[playable]" value="0">
-          <input type="checkbox" name="toy[playable]" value="1" id="toggle-playable" class="condition-toggle-input" <%= 'checked' if @toy.playable? %>>
-          <label for="toggle-playable" class="condition-toggle-label">
-            <i class="fa-solid fa-gamepad"></i>
-            <span>Jouable</span>
-          </label>
-
-          <input type="hidden" name="toy[clean]" value="0">
-          <input type="checkbox" name="toy[clean]" value="1" id="toggle-clean" class="condition-toggle-input" <%= 'checked' if @toy.clean? %>>
-          <label for="toggle-clean" class="condition-toggle-label">
-            <i class="fa-solid fa-soap"></i>
-            <span>Propre</span>
-          </label>
+        <%# Les six critères tels que l'opérateur les a saisis : figés, le contrôle ne les modifie pas.
+            Ce que le contrôleur a vu se lit dans les problèmes détectés (fenêtre de refus). %>
+        <div class="verify-conditions verify-conditions--frozen mb-3" aria-label="Critères saisis par l'opérateur">
+          <% [[:french, "fa-flag", "Français"], [:ce_mark, "fa-award", "CE / Marque"], [:safe, "fa-lock", "Sécurité"],
+              [:complete, "fa-list-check", "Complet"], [:playable, "fa-gamepad", "Jouable"], [:clean, "fa-soap", "Propre"]].each do |field, icon, label| %>
+            <div class="condition-toggle-label <%= 'is-ok' if @toy[field] %>">
+              <i class="fa-solid <%= icon %>" aria-hidden="true"></i>
+              <span><%= label %></span>
+              <span class="visually-hidden"><%= @toy[field] ? "oui" : "non" %></span>
+            </div>
+          <% end %>
         </div>
 
         <%# Catégorie %>
@@ -89,33 +57,18 @@
               input_html: { class: "form-select verify-select" } %>
         </div>
 
-        <%# Barcode + Prix côte à côte %>
-        <div class="row g-2 mb-1">
+        <%# Vrai prix (à saisir par le contrôle) + prix suggéré par l'IA (figé, pour comparer) %>
+        <div class="row g-2 mb-3">
           <div class="col-6">
-            <div style="font-size:0.75rem; color:#6B7280; margin-bottom:0.2rem;">Facultatif</div>
-            <%= f.input :barcode,
-                label: false,
-                placeholder: "Code-barres",
-                input_html: { class: "form-control verify-input" } %>
+            <label for="toy_real_price" class="verify-field-label"><i class="fa-solid fa-tag" aria-hidden="true"></i> Vrai prix du jouet</label>
+            <input type="text" inputmode="decimal" name="toy[real_price]" id="toy_real_price" autocomplete="off"
+                   class="form-control verify-input" placeholder="Vide — prix en €"
+                   value="<%= @toy.errors[:real_price].any? ? @toy.real_price_before_type_cast : euros(@toy.real_price)&.delete(" €") %>">
           </div>
           <div class="col-6">
-            <div style="font-size:0.75rem; color:#6B7280; margin-bottom:0.2rem;"><i class="fa-solid fa-robot" style="font-size:0.7rem;"></i> Suggéré par IA</div>
-            <%= f.input :price,
-                label: false,
-                as: :string,
-                placeholder: "Prix €",
-                input_html: { class: "form-control verify-input", value: @toy.price.present? ? "#{@toy.price} €" : nil } %>
+            <div class="verify-field-label"><i class="fa-solid fa-robot" aria-hidden="true"></i> Suggéré par IA</div>
+            <div class="form-control verify-input verify-input--frozen <%= 'is-empty' if @toy.price.nil? %>"><%= euros(@toy.price) || "Pas de prix" %></div>
           </div>
-        </div>
-
-        <%# Emplacement %>
-        <div class="mb-3" style="margin-top:-0.5rem;">
-          <div style="font-size:0.75rem; color:#6B7280; margin-bottom:0.2rem;">Emplacement (pour la mise en vente)</div>
-          <%= f.input :location,
-              label: false,
-              required: false,
-              placeholder: "Lieu de stockage : Rack A, Étagère 0…",
-              input_html: { class: "form-control verify-input", value: (@toy.location unless @toy.location == "En attente de validation") } %>
         </div>
 
         <% input = @quality_input || { causes: [], comment: nil } %>
@@ -142,8 +95,6 @@
             <div class="quality-round-label"><i class="fa-solid fa-microphone" aria-hidden="true"></i> Note de l'opérateur</div>
             <div class="quality-round-text <%= 'is-empty' if @toy.operator_note.blank? %>"><%= @toy.operator_note.presence || "Aucun commentaire" %></div>
 
-            <div class="quality-round-label mt-2"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Problèmes détectés (en cas de refus)</div>
-            <%= render "shared/cause_chips", causes: QualityCause::CQ, name: "quality[causes][]", selected: input[:causes], prefix: "cq_cause", tone: :cq %>
           <% end %>
 
           <label for="cq_comment_field" class="quality-round-label mt-2">
@@ -153,36 +104,70 @@
           </label>
           <%= text_area_tag "quality[comment]", input[:comment],
                 id: "cq_comment_field", rows: 3, class: "form-control verify-input",
-                placeholder: "Vide — à remplir par le contrôle qualité" %>
+                placeholder: "Vide — à remplir par le contrôle qualité",
+                data: { cq_decision_target: "pageComment" } %>
         </div>
 
-        <%# Boutons décision %>
+        <%# Boutons décision. Refuser et Jeter ouvrent la fenêtre des problèmes détectés. %>
         <div class="verify-decisions">
           <%= button_tag name: :status, value: "market", class: "verify-btn verify-btn-market" do %>
             <i class="fa-solid fa-store"></i>
             <span><%= @toy.arbitrage? ? "Vendre en l'état" : "Mise en vente" %></span>
           <% end %>
           <% unless @toy.arbitrage? %>
-            <%= button_tag name: :status, value: "review", class: "verify-btn verify-btn-review" do %>
+            <button type="button" class="verify-btn verify-btn-review" data-bs-toggle="modal" data-bs-target="#cqDecisionModal"
+                    data-action="cq-decision#open" data-cq-decision-mode-param="review">
               <i class="fa-solid fa-rotate-left"></i>
               <span><%= round == 2 ? "Refuser (2e fois)" : "Revaloriser" %></span>
-            <% end %>
+            </button>
           <% end %>
-        </div>
-        <div class="verify-decisions mt-2">
-          <%= button_tag name: :status, value: "vrac", class: "verify-btn verify-btn-vrac" do %>
-            <i class="fa-solid fa-puzzle-piece"></i>
-            <span>Vrac</span>
-          <% end %>
-          <%= button_tag name: :status, value: "don", class: "verify-btn verify-btn-don" do %>
-            <i class="fa-solid fa-hand-holding-heart"></i>
-            <span>Don</span>
-          <% end %>
-          <%= button_tag name: :status, value: "suppr", class: "verify-btn verify-btn-suppr",
-              data: { turbo_confirm: "Jeter ce jouet ?" } do %>
+          <button type="button" class="verify-btn verify-btn-suppr" data-bs-toggle="modal" data-bs-target="#cqDecisionModal"
+                  data-action="cq-decision#open" data-cq-decision-mode-param="suppr">
             <i class="fa-solid fa-trash"></i>
             <span>Jeter</span>
-          <% end %>
+          </button>
+        </div>
+
+        <%# Fenêtre « problèmes détectés » : seulement au refus ou au rebut %>
+        <div class="modal fade cq-decision-modal" id="cqDecisionModal" tabindex="-1" aria-labelledby="cqDecisionModalLabel" aria-hidden="true"
+             data-action="change->cq-decision#refresh input->cq-decision#refresh">
+          <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content" style="border-radius:1rem; overflow:hidden;">
+              <div class="modal-header" style="background:#1A2B4A; border:none; padding:1rem 1.25rem;">
+                <h5 class="modal-title" id="cqDecisionModalLabel" style="color:#fff; font-weight:700; font-size:1rem;">
+                  <span data-cq-decision-target="forReview"><i class="fa-solid fa-rotate-left me-2" style="color:#F97316;"></i><%= round == 2 ? "Refuser une 2e fois" : "Renvoyer en revalorisation" %></span>
+                  <span data-cq-decision-target="forSuppr" hidden><i class="fa-solid fa-trash me-2" style="color:#E63946;"></i>Jeter ce jouet</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+              </div>
+              <div class="modal-body" style="padding:1.25rem;">
+                <p class="cq-decision-question"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Problèmes détectés</p>
+                <%= render "shared/cause_chips", causes: QualityCause::CQ_OFFERED, name: "quality[causes][]", selected: input[:causes], prefix: "cq_cause", tone: :cq %>
+
+                <label for="cq_decision_comment" class="cq-decision-question mt-3">
+                  <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Commentaire du contrôle qualité · obligatoire
+                </label>
+                <textarea id="cq_decision_comment" rows="3" class="form-control verify-input"
+                          placeholder="Vide — à remplir par le contrôle qualité" data-cq-decision-target="comment"></textarea>
+              </div>
+              <div class="modal-footer" style="border-top:1px solid rgba(0,0,0,0.08); padding:0.75rem 1.25rem; gap:0.5rem;">
+                <p class="cq-decision-hint" data-cq-decision-target="hint">
+                  <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>Je coche au moins un problème et j'écris un commentaire.
+                </p>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                <% unless @toy.arbitrage? %>
+                  <%= button_tag name: :status, value: "review", class: "btn btn-sm cq-decision-confirm cq-decision-confirm--review",
+                        data: { cq_decision_target: "confirm forReview" } do %>
+                    <i class="fa-solid fa-check me-1"></i>Confirmer le refus
+                  <% end %>
+                <% end %>
+                <%= button_tag name: :status, value: "suppr", class: "btn btn-sm cq-decision-confirm cq-decision-confirm--suppr", hidden: true,
+                      data: { cq_decision_target: "confirm forSuppr" } do %>
+                  <i class="fa-solid fa-check me-1"></i>Confirmer : jeter
+                <% end %>
+              </div>
+            </div>
+          </div>
         </div>
 
       </div>

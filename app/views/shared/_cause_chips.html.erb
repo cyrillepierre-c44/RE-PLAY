@@ -7,8 +7,7 @@
   <% causes.each do |cause| %>
     <% id = "#{prefix}_#{cause.key}" %>
     <input type="checkbox" name="<%= name %>" value="<%= cause.key %>" id="<%= id %>"
-           class="condition-toggle-input" <%= 'checked' if selected.include?(cause.key) %>
-           <% if cause.criterion %>data-criterion="<%= cause.criterion %>" data-action="change->cause-criteria#sync"<% end %>>
+           class="condition-toggle-input" <%= 'checked' if selected.include?(cause.key) %>>
     <label for="<%= id %>" class="condition-toggle-label cause-chip" title="<%= cause.help %>">
       <i class="fa-solid <%= cause.icon %>" aria-hidden="true"></i>
       <span><%= cause.label %></span>

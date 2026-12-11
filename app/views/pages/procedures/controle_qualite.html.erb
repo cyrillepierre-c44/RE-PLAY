@@ -10,15 +10,23 @@
     <div>
       <h2>L'écran de contrôle</h2>
       <figure class="procedure-shot procedure-shot--phone">
-        <%= image_tag "procedures/cq-premier-tour.jpg", alt: "Écran de contrôle au 1er tour : note de l'opérateur, causes à cocher, commentaire et boutons de décision", loading: "lazy" %>
+        <%= image_tag "procedures/cq-premier-tour.jpg", alt: "Écran de contrôle au 1er tour : critères saisis par l'opérateur, vrai prix à saisir, prix suggéré par l'IA, note de l'opérateur, commentaire et boutons de décision", loading: "lazy" %>
         <figcaption>1er tour</figcaption>
       </figure>
-      <p>Depuis la liste des jouets, ouvrez un jouet puis touchez la loupe <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>. Sous les critères, la catégorie, le prix et l'emplacement, vous trouvez maintenant :</p>
+      <p>Depuis la liste des jouets, ouvrez un jouet puis touchez la loupe <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>. Vous y trouvez :</p>
       <ul class="procedure-list">
+        <li><strong>Les six critères</strong> tels que l'opérateur les a saisis. Ils ne sont pas modifiables : ils montrent ce que l'opérateur a déclaré.</li>
+        <li><strong>Le vrai prix du jouet</strong>, à saisir, à côté du prix suggéré par l'IA (qui ne se modifie pas).</li>
         <li><strong>Les tours précédents</strong>, dans un cadre gris en lecture seule : causes, note de l'opérateur et commentaire du contrôle.</li>
         <li><strong>La note de l'opérateur</strong> pour le tour en cours. « Aucun commentaire » signifie qu'il n'a rien écrit.</li>
-        <li><strong>Les problèmes détectés</strong> : <%= QualityCause::CQ.size %> causes de refus à cocher, avec une légende dépliable.</li>
         <li><strong>Le commentaire du contrôle qualité</strong>.</li>
+      </ul>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/cq-problemes.jpg", alt: "Fenêtre ouverte par Revaloriser : les problèmes détectés à cocher, dont deux en orange, le commentaire et le bouton Confirmer le refus", loading: "lazy" %>
+        <figcaption>La fenêtre des problèmes détectés</figcaption>
+      </figure>
+      <ul class="procedure-list">
+        <li><strong>Les problèmes détectés</strong> n'apparaissent que si vous touchez <strong>Revaloriser</strong> ou <strong>Jeter</strong> : une fenêtre s'ouvre avec <%= QualityCause::CQ_OFFERED.size %> causes à cocher (légende dépliable) et le commentaire. Le bouton de confirmation se libère dès qu'une cause est cochée et le commentaire écrit.</li>
       </ul>
     </div>
   </section>
@@ -31,11 +39,9 @@
         <table class="procedure-table">
           <thead><tr><th scope="col">Bouton</th><th scope="col">Effet</th><th scope="col">Obligatoire</th></tr></thead>
           <tbody>
-            <tr><th scope="row"><i class="fa-solid fa-store" aria-hidden="true"></i> Mise en vente</th><td>Le jouet passe dans « Prêts ».</td><td>L'emplacement. Le commentaire seulement au 2<sup>e</sup> tour.</td></tr>
+            <tr><th scope="row"><i class="fa-solid fa-store" aria-hidden="true"></i> Mise en vente</th><td>Le jouet passe dans « Prêts ».</td><td>Le vrai prix du jouet. Le commentaire seulement au 2<sup>e</sup> tour.</td></tr>
             <tr><th scope="row"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Revaloriser</th><td>Le jouet retourne chez l'opérateur, en « CQ refusé ».</td><td>Au moins une cause, et un commentaire.</td></tr>
-            <tr><th scope="row"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i> Vrac</th><td>Le jouet servira de pièces pour compléter d'autres jouets.</td><td>Un commentaire.</td></tr>
-            <tr><th scope="row"><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i> Don</th><td>Le jouet est donné.</td><td>Un commentaire.</td></tr>
-            <tr><th scope="row"><i class="fa-solid fa-trash" aria-hidden="true"></i> Jeter</th><td>Le jouet part au rebut.</td><td>Un commentaire.</td></tr>
+            <tr><th scope="row"><i class="fa-solid fa-trash" aria-hidden="true"></i> Jeter</th><td>Le jouet part au rebut.</td><td>Au moins une cause, et un commentaire.</td></tr>
           </tbody>
         </table>
       </div>
@@ -47,11 +53,11 @@
   <section class="procedure-step">
     <span class="procedure-num">3</span>
     <div>
-      <h2>Les <%= QualityCause::CQ.size %> causes de refus du contrôle qualité</h2>
-      <p><strong>Trois listes, trois usages.</strong> Les six <em>critères</em> en haut de l'écran décrivent le jouet (vert = respecté, rouge = pas respecté). Les <%= QualityCause::CQ.size %> <em>causes</em> ci-dessous disent pourquoi vous le refusez : grises au départ, <span class="procedure-pill procedure-pill--orange">orange</span> une fois cochées.</p>
-      <p>Six causes recoupent un critère : Complétude, Nettoyage, Ne fonctionne pas, Sécurité, CE / marque, Pas en français. Quand vous en cochez une, le critère correspondant se décoche tout seul. L'opérateur verra ainsi la case en rouge sur sa carte, et la recochera après avoir repris le jouet.</p>
-      <p>Ce sont les causes que vous cochez quand vous refusez un jouet. À ne pas confondre avec les <%= QualityCause::DISCARD.size %> raisons qu'un opérateur choisit pour écarter un jouet à la sortie de la caisse : c'est une autre liste, décrite dans la procédure Valorisation.</p>
-      <%= render "pages/procedures/causes", causes: QualityCause::CQ %>
+      <h2>Les <%= QualityCause::CQ_OFFERED.size %> causes du contrôle qualité</h2>
+      <p><strong>Trois listes, trois usages.</strong> Les six <em>critères</em> en haut de l'écran sont ce que l'opérateur a saisi (vert = respecté, rouge = pas respecté). Les <%= QualityCause::CQ_OFFERED.size %> <em>causes</em> ci-dessous disent ce que vous avez vu, vous, au contrôle : grises au départ, <span class="procedure-pill procedure-pill--orange">orange</span> une fois cochées.</p>
+      <p>Un refus ne change pas les critères : la fiche du jouet montre côte à côte ce que l'opérateur a saisi (les six cases) et ce que le contrôle a vu (les causes, en pictogrammes orange dans le cadre gris du tour). L'opérateur corrige lui-même ses cases quand il reprend le jouet.</p>
+      <p>Ce sont les causes que vous cochez quand vous refusez ou jetez un jouet. À ne pas confondre avec les <%= QualityCause::DISCARD.size %> raisons qu'un opérateur choisit pour écarter un jouet à la sortie de la caisse : c'est une autre liste, décrite dans la procédure Valorisation.</p>
+      <%= render "pages/procedures/causes", causes: QualityCause::CQ_OFFERED %>
     </div>
   </section>
 
@@ -76,13 +82,13 @@
     <div>
       <h2>Arbitrer un jouet refusé deux fois</h2>
       <figure class="procedure-shot procedure-shot--phone">
-        <%= image_tag "procedures/cq-arbitrage.jpg", alt: "Arbitrage : commentaire obligatoire puis vendre en l'état, vrac, don ou jeter", loading: "lazy" %>
+        <%= image_tag "procedures/cq-arbitrage.jpg", alt: "Arbitrage : commentaire obligatoire puis vendre en l'état ou jeter", loading: "lazy" %>
         <figcaption>Arbitrage</figcaption>
       </figure>
       <p>L'onglet <span class="procedure-pill procedure-pill--orange"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> À arbitrer</span> de la liste des jouets regroupe ces jouets. Ouvrez-en un, touchez la loupe et choisissez sa destination, avec un commentaire :</p>
       <ul class="procedure-list">
-        <li><strong>Vendre en l'état</strong> : mise en vente, en ajustant le prix si besoin.</li>
-        <li><strong>Vrac</strong>, <strong>Don</strong> ou <strong>Jeter</strong>.</li>
+        <li><strong>Vendre en l'état</strong> : mise en vente, avec le vrai prix du jouet.</li>
+        <li><strong>Jeter</strong> : la fenêtre des problèmes détectés s'ouvre, comme pour un refus.</li>
       </ul>
       <p>Un jouet à arbitrer ne peut plus être renvoyé à l'opérateur.</p>
     </div>

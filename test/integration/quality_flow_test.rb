@@ -9,9 +9,9 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     touch(@toy, @operator)
   end
 
-  def decide(toy, status, causes: [], comment: nil, location: "Rack A")
+  def decide(toy, status, causes: [], comment: nil, real_price: "12")
     patch confirm_verify_toy_path(toy),
-          params: { status: status, quality: { causes: causes, comment: comment }, toy: { location: location } }
+          params: { status: status, quality: { causes: causes, comment: comment }, toy: { real_price: real_price } }
   end
 
   test "1er tour : mise en vente sans commentaire = bon du 1er coup" do
@@ -25,12 +25,48 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_equal @admin, check.checker
   end
 
-  test "mise en vente refusée sans emplacement" do
+  test "mise en vente refusée sans le vrai prix du jouet ; le prix de l'IA n'est pas modifié" do
+    @toy.update_columns(price: 8)
     sign_in @admin
-    decide(@toy, "market", location: "")
+    decide(@toy, "market", real_price: "")
     assert_response :unprocessable_entity
+    assert_select ".alert", text: /vrai prix du jouet est obligatoire/
+    decide(@toy, "market", real_price: "beaucoup")
+    assert_response :unprocessable_entity
+    assert_select "input[name='toy[real_price]'][value=beaucoup]" # la saisie est conservée
     assert @toy.reload.pending?
     assert_empty @toy.quality_checks
+
+    patch confirm_verify_toy_path(@toy), params: { status: "market", toy: { real_price: "12,50 €", price: "99" } }
+    assert @toy.reload.market?
+    assert_equal [12.5, 8], [@toy.real_price, @toy.price]
+    get toy_path(@toy)
+    assert_select ".toy-card-price-badge", text: "12,50 €"
+    get verify_toy_path(@toy)
+    assert_select "input[name='toy[real_price]'][value='12,50']"
+    assert_select ".verify-input--frozen", text: "8 €"
+    assert_select "input[name='toy[price]'], input[name='toy[location]'], input[name='toy[barcode]']", count: 0
+  end
+
+  test "écran de contrôle : critères figés, problèmes détectés dans la fenêtre, ni vrac ni don" do
+    sign_in @admin
+    get verify_toy_path(@toy)
+    assert_select ".verify-conditions--frozen .condition-toggle-label", count: 6
+    assert_select ".verify-conditions input", count: 0
+    assert_select ".quality-round-title", text: /1er tour/
+    # les causes ne sont proposées que dans la fenêtre ouverte par Revaloriser ou Jeter
+    assert_select "input[name='quality[causes][]']", count: QualityCause::CQ_OFFERED.size
+    assert_select "#cqDecisionModal input[name='quality[causes][]']", count: QualityCause::CQ_OFFERED.size
+    assert_select "#cq_cause_prix, #cq_cause_categorie", count: 0
+    assert_select "label[for=cq_cause_photo]", text: /Impression photo/
+    assert_select "button[data-bs-target='#cqDecisionModal']", count: 2
+    assert_select "#cqDecisionModal button[name=status]", count: 2
+    assert_select "button[name=status][value=vrac], button[name=status][value=don]", count: 0
+    decide(@toy, "vrac", comment: "Servira de pièces")
+    assert_response :unprocessable_entity
+    decide(@toy, "don", comment: "Trop usé")
+    assert_response :unprocessable_entity
+    assert @toy.reload.pending?
   end
 
   test "un refus exige au moins une cause et un commentaire" do
@@ -47,7 +83,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_empty @toy.quality_checks
   end
 
-  test "parcours complet : refus, retraitement, 2e refus, arbitrage vers le vrac" do
+  test "parcours complet : refus, retraitement, 2e refus, arbitrage vers le rebut" do
     sign_in @admin
     decide(@toy, "review", causes: %w[nettoyage completude], comment: "Encore sale, il manque un dé")
     assert @toy.reload.review?
@@ -91,31 +127,40 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_select "button[name=status][value=review]", count: 0
     decide(@toy, "review", causes: %w[completude], comment: "encore")
     assert_response :unprocessable_entity
-    decide(@toy, "vrac")
+    assert_select "#cqDecisionModal button[name=status][value=suppr]"
+    decide(@toy, "suppr", causes: %w[completude])
     assert_response :unprocessable_entity
-    decide(@toy, "vrac", comment: "Servira de pièces")
+    decide(@toy, "suppr", causes: %w[completude], comment: "Le dé est introuvable")
     assert_redirected_to toys_path(filter: "arbitrage")
-    assert @toy.reload.vrac?
+    assert @toy.reload.suppr?
     assert_equal [1, 2, 3], @toy.quality_checks.order(:id).pluck(:round)
     assert_empty @toy.quality_checks.unresolved
-    get toys_path(filter: "vrac")
-    assert_select "a.toy-card[href*='/toys/#{@toy.id}']"
   end
 
-  test "une cause liée à un critère le décoche, même si le contrôle l'avait laissé coché" do
+  test "un refus ne touche pas aux critères saisis par l'opérateur" do
     @toy.update_columns(clean: true, complete: true, playable: true)
     sign_in @admin
     patch confirm_verify_toy_path(@toy),
           params: { status: "review", quality: { causes: %w[nettoyage photo], comment: "Sale, photo floue" },
-                    toy: { clean: "1", complete: "1", playable: "1" } }
+                    toy: { clean: "0", complete: "0", playable: "0" } }
     @toy.reload
     assert @toy.review?
-    assert_not @toy.clean?, "refusé pour Nettoyage : le jouet ne doit plus être affiché Propre"
+    assert @toy.clean?, "le critère garde ce que l'opérateur a saisi : c'est la cause « Nettoyage » qui dit ce que le contrôle a vu"
     assert @toy.complete?
     assert @toy.playable?
-    get verify_toy_path(@toy)
-    assert_select "input[name='quality[causes][]'][value=nettoyage][data-criterion=clean]"
-    assert_select "input[name='quality[causes][]'][value=photo][data-criterion]", count: 0
+    get toy_path(@toy)
+    assert_select ".toy-show-condition-item.ok", text: /Propre/
+    assert_select ".quality-round--past .quality-cause-pill", text: /Nettoyage/
+    assert_select ".quality-round--past .quality-cause-pill", text: /Impression photo/
+  end
+
+  test "une ancienne cause retirée (Prix, Catégorie) reste lisible dans l'historique" do
+    QualityCheck.create!(toy: @toy, round: 1, decision: "refused", causes: %w[prix categorie], cq_comment: "Trop cher",
+                         operator: @operator, checker: @admin)
+    sign_in @admin
+    get toy_path(@toy)
+    assert_select ".quality-cause-pill", text: /Prix/
+    assert_select ".quality-cause-pill", text: /Catégorie/
   end
 
   test "2e tour validé avec commentaire" do
@@ -132,23 +177,25 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_empty @toy.quality_checks.unresolved
   end
 
-  test "don ou rebut dès le 1er tour : commentaire obligatoire" do
+  test "rebut dès le 1er tour : au moins un problème et un commentaire" do
     sign_in @admin
-    decide(@toy, "don")
+    decide(@toy, "suppr", comment: "Dangereux")
     assert_response :unprocessable_entity
-    decide(@toy, "don", comment: "Trop usé pour la vente")
-    assert @toy.reload.don?
-    other = create_toy(operator: @operator)
-    decide(other, "suppr", comment: "Dangereux")
-    assert other.reload.suppr?
-    assert_equal "discarded", other.quality_checks.sole.decision
+    assert_select ".alert", text: /au moins un problème/
+    decide(@toy, "suppr", causes: %w[securite])
+    assert_response :unprocessable_entity
+    assert @toy.reload.pending?
+    decide(@toy, "suppr", causes: %w[securite], comment: "Dangereux", real_price: "")
+    assert @toy.reload.suppr?
+    check = @toy.quality_checks.sole
+    assert_equal ["discarded", %w[securite]], [check.decision, check.causes]
   end
 
   test "corriger un jouet déjà en vente ne crée pas de nouveau contrôle" do
     sign_in @admin
     decide(@toy, "market")
-    decide(@toy, "market", location: "Rack B")
-    assert_equal "Rack B", @toy.reload.location
+    decide(@toy, "market", real_price: "15")
+    assert_equal 15, @toy.reload.real_price
     assert_equal 1, @toy.quality_checks.count
   end
 
