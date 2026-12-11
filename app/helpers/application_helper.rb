@@ -52,6 +52,17 @@ module ApplicationHelper
   TOY_THUMB_TRANSFORMATION = { width: 720, height: 400, crop: :fill, gravity: :center,
                                quality: :auto, fetch_format: :auto }.freeze
 
+  # Bandeau « À terminer » : [mes brouillons, ceux des autres]. Un opérateur ne voit que les
+  # siens (ou ceux qu'on lui a confiés) ; pour un admin, « les siens » = ceux sur lesquels il a agi.
+  def split_drafts(drafts)
+    drafts = drafts.to_a
+    return [drafts, []] unless current_user.admin?
+
+    own_ids = Action.where(actionable_type: drafts.first.class.name, actionable_id: drafts.map(&:id), user: current_user)
+                    .distinct.pluck(:actionable_id)
+    drafts.partition { |draft| own_ids.include?(draft.id) }
+  end
+
   # Prix affiché sur une carte ou une fiche : le vrai prix fixé au contrôle qualité
   # s'il existe, sinon le prix suggéré par l'IA. « 12 € », ou « 12,50 € » s'il y a des centimes.
   def toy_price_label(toy)

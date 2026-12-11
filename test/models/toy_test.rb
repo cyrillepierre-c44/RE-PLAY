@@ -23,20 +23,34 @@ class ToyTest < ActiveSupport::TestCase
     assert_includes toy.errors.attribute_names, :category
   end
 
-  test "purge des brouillons : seuls ceux de plus de 7 jours, jouets et caisses" do
-    box = create_box
-    old_toy    = create_toy(box: box, status: "draft", created_at: 8.days.ago)
-    recent_toy = create_toy(box: box, status: "draft", created_at: 6.days.ago)
-    old_real   = create_toy(box: box, created_at: 8.days.ago)
-    old_box    = Box.create!(category: default_category, status: "draft", created_at: 8.days.ago)
-    touch(old_toy, create_user)
+  test "purge des brouillons : au bout de 3 jours ouvrés, jouets et caisses" do
+    paris = Time.find_zone("Europe/Paris")
+    travel_to paris.parse("2026-12-10 04:00") do # jeudi, heure de la purge
+      box = create_box
+      monday_toy  = create_toy(box: box, status: "draft", created_at: paris.parse("2026-12-07 17:30"))
+      tuesday_toy = create_toy(box: box, status: "draft", created_at: paris.parse("2026-12-08 09:00"))
+      old_real    = create_toy(box: box, created_at: paris.parse("2026-12-01 09:00"))
+      monday_box  = Box.create!(category: default_category, status: "draft", created_at: paris.parse("2026-12-07 09:00"))
+      touch(monday_toy, create_user)
 
-    assert_difference("Action.count", -1) { PurgeDraftsJob.perform_now }
+      assert_difference("Action.count", -1) { PurgeDraftsJob.perform_now }
 
-    assert_not Toy.exists?(old_toy.id)
-    assert_not Box.exists?(old_box.id)
-    assert Toy.exists?(recent_toy.id)
-    assert Toy.exists?(old_real.id)
+      assert_not Toy.exists?(monday_toy.id)
+      assert_not Box.exists?(monday_box.id)
+      assert Toy.exists?(tuesday_toy.id), "mardi → jeudi : 2 jours ouvrés seulement"
+      assert Toy.exists?(old_real.id)
+    end
+  end
+
+  test "purge des brouillons : le week-end ne compte pas" do
+    paris = Time.find_zone("Europe/Paris")
+    friday_toy = create_toy(status: "draft", created_at: paris.parse("2026-12-11 16:00"))
+    travel_to(paris.parse("2026-12-15 04:00")) { assert_equal 0, Toy.purge_stale_drafts! } # mardi : 2 jours ouvrés
+    travel_to(paris.parse("2026-12-16 04:00")) { assert_equal 1, Toy.purge_stale_drafts! } # mercredi : 3
+    assert_not Toy.exists?(friday_toy.id)
+    # lundi : tout ce qui date d'avant lundi a 1 jour ouvré ; dimanche : tout ce qui date d'avant vendredi
+    assert_equal paris.parse("2026-12-14 00:00"), WorkingDays.cutoff(1, paris.parse("2026-12-14 08:00"))
+    assert_equal paris.parse("2026-12-11 00:00"), WorkingDays.cutoff(1, paris.parse("2026-12-13 08:00"))
   end
 
   test "discard_draft! refuse un jouet qui n'est pas un brouillon" do

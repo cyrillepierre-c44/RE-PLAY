@@ -12,4 +12,17 @@ module WorkingDays
 
     ((start_date + 1)..end_date).count { |day| !day.saturday? && !day.sunday? }
   end
+
+  # Instant avant lequel une chose a au moins `days` jours ouvrés : ce qui a été créé
+  # avant est vieux de `days` jours ouvrés ou plus (`elapsed(...) >= days`).
+  # Jeudi, pour 3 jours : mardi 0 h — tout ce qui date de lundi ou d'avant.
+  def self.cutoff(days, now = Time.current)
+    date = now.in_time_zone(ZONE).to_date
+    counted = 0
+    while counted < days
+      counted += 1 unless date.saturday? || date.sunday?
+      date -= 1
+    end
+    (date + 1).in_time_zone(ZONE).beginning_of_day
+  end
 end

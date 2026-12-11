@@ -3,14 +3,18 @@
 # Tant que le formulaire n'a pas été enregistré une première fois, la fiche reste
 # en statut `draft` : elle ne compte nulle part, seul son créateur (et l'admin) la
 # voit, « à terminer ». La flèche retour du formulaire la supprime (fausse manip),
-# et les brouillons oubliés sont purgés après DRAFT_TTL (PurgeDraftsJob).
+# et les brouillons oubliés sont purgés au bout de DRAFT_WORKING_DAYS jours ouvrés (PurgeDraftsJob).
 module Draftable
   extend ActiveSupport::Concern
 
-  DRAFT_TTL = 7.days
+  # Durée de vie d'un brouillon, en jours ouvrés (lundi–vendredi) : créé un lundi, il est
+  # supprimé dans la nuit de mercredi à jeudi ; créé un vendredi, dans celle de mardi à mercredi.
+  # 7 jours calendaires jusqu'au 11/12/2026 : le bandeau « À terminer » d'un admin comptait
+  # alors 34 brouillons sans photo laissés par 10 personnes en quatre jours.
+  DRAFT_WORKING_DAYS = 3
 
   included do
-    scope :stale_drafts, -> { draft.where(created_at: ...DRAFT_TTL.ago) }
+    scope :stale_drafts, -> { draft.where(created_at: ...WorkingDays.cutoff(DRAFT_WORKING_DAYS)) }
   end
 
   class_methods do

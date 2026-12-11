@@ -1,5 +1,5 @@
 # Supprime les brouillons (jouets et caisses) abandonnés depuis plus de
-# Draftable::DRAFT_TTL — planifié dans config/recurring.yml.
+# Draftable::DRAFT_WORKING_DAYS jours ouvrés — planifié dans config/recurring.yml.
 class PurgeDraftsJob < ApplicationJob
   queue_as :default
 
