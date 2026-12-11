@@ -918,6 +918,17 @@ a.toy-card {
   gap: 0.5rem;
 }
 
+// Brouillons des opérateurs, vus par un admin : repliés sur une ligne.
+.drafts-others {
+  summary { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.25rem; cursor: pointer;
+    list-style: none; font-weight: 700; color: $navy;
+    &::-webkit-details-marker { display: none; } }
+  .drafts-others-chevron { margin-left: auto; color: #6B7280; transition: transform 0.2s; }
+  &[open] .drafts-others-chevron { transform: rotate(180deg); }
+  &[open] summary { margin-bottom: 0.5rem; }
+}
+.drafts-strip-items + .drafts-others { margin-top: 0.5rem; border-top: 1px dashed rgba($coral, 0.35); padding-top: 0.25rem; }
+
 .draft-chip {
   display: inline-flex;
   align-items: stretch;

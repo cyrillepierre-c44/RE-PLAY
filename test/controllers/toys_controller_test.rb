@@ -145,9 +145,18 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
     assert_select ".draft-chip", count: 0
     sign_out :user
 
-    sign_in create_user(admin: true)
+    # l'admin le voit, replié sous « brouillon des opérateurs » ; les siens restent à plat
+    admin = create_user(admin: true)
+    sign_in admin
     get box_path(box)
     assert_select ".draft-chip", count: 1
+    assert_select ".drafts-others summary", text: /1 brouillon des opérateurs/
+    assert_select ".drafts-others .draft-chip", count: 1
+    get new_box_toy_path(box)
+    get toys_path
+    assert_select ".draft-chip", count: 2
+    assert_select ".drafts-strip > .drafts-strip-items .draft-chip-id", text: "J#{Toy.last.id}"
+    assert_select ".drafts-others .draft-chip", count: 1
   end
 
   test "le premier enregistrement transforme le brouillon en jouet en attente" do
