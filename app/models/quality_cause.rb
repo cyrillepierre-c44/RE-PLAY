@@ -26,7 +26,7 @@ class QualityCause
     { key: "incoherence", label: "Incohérence",       icon: "fa-shuffle",
       help: "Le lot mélange des éléments qui ne vont pas ensemble." },
     { key: "photo",       label: "Impression photo",  icon: "fa-camera",
-      help: "Photo absente, floue ou qui ne montre pas le jouet." },
+      help: "La photo imprimée qui sert à l'utilisateur (par exemple le modèle d'un puzzle) manque ou n'est pas bonne." },
     { key: "prix",        retired: true, label: "Prix", icon: "fa-euro-sign", help: "Le prix ne correspond pas au jouet." },
     { key: "securite",    label: "Sécurité", icon: "fa-triangle-exclamation",
       help: "Danger pour l'enfant : coupant, petites pièces, rouille." },
