@@ -13,6 +13,11 @@
 # l'opérateur a saisi. Ce que le contrôleur a vu, ce sont les causes du refus
 # ou du rebut. La mise en vente exige le vrai prix du jouet (`real_price`) ;
 # `price` reste le prix suggéré par l'IA.
+#
+# Tout refus (1er tour : jouet renvoyé à l'opérateur ; 2e tour : jouet à
+# arbitrer) exige l'emplacement de l'étagère des non-conformités où le
+# contrôleur pose le jouet (`nc_slot`, NC 1 … NC <QualitySetting#nc_slots>) :
+# celui qui en a la charge doit savoir où le prendre. Le rebut n'en a pas.
 class QualityControl
   # valeur du bouton → [décision enregistrée, statut du jouet]
   OUTCOMES = {
@@ -37,7 +42,7 @@ class QualityControl
 
   def comment_required_to_accept? = round > 1
 
-  def decide(outcome:, causes: [], comment: nil, attributes: {})
+  def decide(outcome:, causes: [], comment: nil, nc_slot: nil, attributes: {})
     decision, status = OUTCOMES.fetch(outcome) { return add_error("Décision inconnue.") && false }
     if decision == "refused" && toy.arbitrage?
       add_error("Un jouet à arbitrer ne peut plus être renvoyé en revalorisation.")
@@ -50,12 +55,17 @@ class QualityControl
 
     Toy.transaction do
       @check = build_check(decision, current_round, causes, comment) if record
+      slot_missing = decision == "refused" && !assign_nc_slot(nc_slot)
       toy.assign_attributes(attributes.merge(status: status))
       toy.operator_note = nil if decision == "refused" # libère la note du tour suivant
       saved = toy.valid? && (!record || @check.valid?)
       copy_check_errors if record
       if decision == "discarded" && @check.causes.empty?
         add_error("Problèmes détectés à cocher : au moins un problème")
+        saved = false
+      end
+      if slot_missing
+        add_error("Emplacement à choisir : où le jouet est posé sur l'étagère (NC 1 à NC #{QualitySetting.current.nc_slots})")
         saved = false
       end
       if status == "market" && toy.real_price.blank?
@@ -82,6 +92,13 @@ class QualityControl
       causes: %w[refused discarded].include?(decision) ? Array(causes).compact_blank : [],
       cq_comment: comment.to_s.strip.presence, operator_comment: toy.operator_note.presence
     )
+  end
+
+  def assign_nc_slot(value)
+    slot = value.to_s.to_i
+    return false unless QualitySetting.current.nc_slot_range.cover?(slot)
+
+    @check.nc_slot = slot
   end
 
   def copy_check_errors

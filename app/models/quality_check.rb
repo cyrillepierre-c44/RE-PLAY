@@ -46,6 +46,18 @@ class QualityCheck < ApplicationRecord
 
   def cause_labels = QualityCause.cq_labels(causes)
 
+  # Emplacement sur l'étagère des non-conformités où le contrôle a posé le jouet
+  # refusé : « NC 3 ». nil pour les refus d'avant le 15/12/2026.
+  def nc_slot_label = nc_slot && "NC #{nc_slot}"
+
+  # Jouets posés en ce moment sur chaque emplacement : { 3 => 2 } = deux jouets
+  # en NC 3 (refusés pas encore retraités, ou à arbitrer). Simple marquage sur
+  # l'étagère : un emplacement n'est jamais réservé et reçoit plusieurs jouets.
+  def self.nc_occupancy
+    unresolved.where(reworked_at: nil).where.not(nc_slot: nil)
+              .joins(:toy).merge(Toy.where(status: %w[review arbitrage])).group(:nc_slot).count
+  end
+
   private
 
   def causes_are_known

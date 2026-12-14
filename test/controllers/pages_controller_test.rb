@@ -37,7 +37,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     2.times do |i|
       toy = create_toy(box: box, operator: operator, real_price: 5)
       QualityControl.new(toy, checker: admin).decide(outcome: i.zero? ? "market" : "review",
-                                                     causes: %w[nettoyage], comment: "Encore sale")
+                                                     causes: %w[nettoyage], comment: "Encore sale", nc_slot: 1)
     end
     create_toy(box: box, operator: operator, status: "suppr", discard_causes: %w[dangereux])
 

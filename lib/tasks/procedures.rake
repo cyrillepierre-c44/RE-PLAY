@@ -63,7 +63,8 @@ namespace :procedures do
     check = lambda do |record, round, decision, at, causes: [], comment: nil, note: nil, reworked: nil, resolved: nil|
       QualityCheck.create!(toy: record, round: round, decision: decision, causes: causes, cq_comment: comment,
                            operator_comment: note, operator_id: record.operator_id, checker: sophie,
-                           created_at: at, updated_at: at, reworked_at: reworked, resolved_at: resolved)
+                           created_at: at, updated_at: at, reworked_at: reworked, resolved_at: resolved,
+                           nc_slot: (decision == "refused" ? (record.id % 14) + 1 : nil))
     end
 
     # ── Jouets mis en scène pour les captures ──────────────────────────────

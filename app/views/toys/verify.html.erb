@@ -72,7 +72,7 @@
           </div>
         </div>
 
-        <% input = @quality_input || { causes: [], comment: nil } %>
+        <% input = @quality_input || { causes: [], comment: nil, nc_slot: nil } %>
         <% round = @control.round %>
 
         <%# Un message par ligne (jamais assemblés en une phrase) %>
@@ -146,12 +146,29 @@
               <div class="modal-body" style="padding:1.25rem;">
                 <p class="cq-decision-question"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Problèmes détectés</p>
                 <%= render "shared/cause_chips", causes: QualityCause::CQ_OFFERED, name: "quality[causes][]", selected: input[:causes], prefix: "cq_cause", tone: :cq %>
+
+                <%# Emplacement sur l'étagère des non-conformités : à chaque refus (1er ou 2e tour),
+                    jamais au rebut. Un jouet à arbitrer ne peut plus être refusé. %>
+                <% unless @toy.arbitrage? %>
+                  <% occupancy = QualityCheck.nc_occupancy %>
+                  <div class="cq-decision-slot" data-cq-decision-target="forReview">
+                    <label for="cq_nc_slot" class="cq-decision-question"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Emplacement sur l'étagère</label>
+                    <%= select_tag "quality[nc_slot]",
+                          options_for_select(QualitySetting.current.nc_slot_range.map { |n|
+                            count = occupancy[n].to_i
+                            [count.zero? ? "NC #{n}" : "NC #{n} · déjà #{count} jouet#{'s' if count > 1}", n]
+                          }, input[:nc_slot].to_s.to_i),
+                          prompt: "Vide — je choisis où je pose le jouet", id: "cq_nc_slot", class: "form-select verify-select",
+                          data: { cq_decision_target: "slot" } %>
+                  </div>
+                <% end %>
               </div>
               <div class="modal-footer" style="border-top:1px solid rgba(0,0,0,0.08); padding:0.75rem 1.25rem; gap:0.5rem;">
                 <%# Le commentaire reste sur la page (pas dans la fenêtre) : s'il est vide, on le dit ici. %>
                 <p class="cq-decision-hint" data-cq-decision-target="hint">
                   <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>
                   <span data-cq-decision-target="needCause">Je coche au moins un problème.</span>
+                  <span data-cq-decision-target="needSlot" hidden>Je choisis l'emplacement sur l'étagère.</span>
                   <span data-cq-decision-target="needComment" hidden>Il manque le commentaire du contrôle qualité : je ferme et je l'écris.</span>
                 </p>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>

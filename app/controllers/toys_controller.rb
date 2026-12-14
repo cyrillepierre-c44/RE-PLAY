@@ -270,15 +270,18 @@ class ToysController < ApplicationController
     attributes = verify_params
 
     if @control.decide(outcome: params[:status].to_s, causes: cq[:causes], comment: cq[:comment],
-                       attributes: attributes)
+                       nc_slot: cq[:nc_slot], attributes: attributes)
       Action.create!(user: current_user, actionable: @toy,
                      content: "#{current_user.email} a passé le jouet J#{@toy.id} en statut: #{@toy.status}")
       log_quality_decision
       back = was_arbitrage ? toys_path(filter: "arbitrage") : toys_path
-      redirect_to back, status: :see_other, notice: QUALITY_NOTICES.fetch(@toy.status, "Statut mis à jour.")
+      notice = QUALITY_NOTICES.fetch(@toy.status, "Statut mis à jour.")
+      slot = @control.check&.nc_slot_label
+      notice = "#{notice.delete_suffix('.')} : je le pose en #{slot}." if slot
+      redirect_to back, status: :see_other, notice: notice
     else
       @toy.restore_attributes(%i[status operator_note])
-      @quality_input = { causes: Array(cq[:causes]), comment: cq[:comment] }
+      @quality_input = { causes: Array(cq[:causes]), comment: cq[:comment], nc_slot: cq[:nc_slot] }
       @box = @toy.box
       render :verify, status: :unprocessable_entity
     end
@@ -302,7 +305,7 @@ class ToysController < ApplicationController
   QUALITY_NOTICES = {
     "market" => "Mise en vente de l'objet",
     "review" => "Jouet renvoyé en revalorisation.",
-    "arbitrage" => "2e refus : le jouet est à arbitrer.",
+    "arbitrage" => "2e refus, jouet à arbitrer.",
     "vrac" => "Jouet envoyé au vrac.",
     "don" => "Jouet envoyé aux dons.",
     "suppr" => "Jouet jeté."
@@ -321,7 +324,8 @@ class ToysController < ApplicationController
     check = @control.check
     return unless check
 
-    detail = [check.cause_labels.join(", ").presence, check.cq_comment].compact.join(" — ")
+    detail = [check.cause_labels.join(", ").presence, check.cq_comment,
+              check.nc_slot_label && "posé en #{check.nc_slot_label}"].compact.join(" — ")
     verb = check.refused? ? "a refusé au CQ" : "a contrôlé"
     label = "#{verb} le jouet J#{@toy.id} (tour #{check.round})"
     Action.create!(user: current_user, actionable: @toy,
