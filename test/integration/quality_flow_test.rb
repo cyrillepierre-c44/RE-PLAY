@@ -9,9 +9,71 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     touch(@toy, @operator)
   end
 
-  def decide(toy, status, causes: [], comment: nil, real_price: "12")
+  # L'emplacement NC part toujours du formulaire (la liste est dans la fenêtre) ;
+  # il ne sert qu'au refus du 1er tour.
+  def decide(toy, status, causes: [], comment: nil, real_price: "12", nc_slot: 3)
     patch confirm_verify_toy_path(toy),
-          params: { status: status, quality: { causes: causes, comment: comment }, toy: { real_price: real_price } }
+          params: { status: status, quality: { causes: causes, comment: comment, nc_slot: nc_slot }, toy: { real_price: real_price } }
+  end
+
+  test "refus du 1er tour : emplacement NC obligatoire, affiché à l'opérateur, libéré au retraitement" do
+    sign_in @admin
+    get verify_toy_path(@toy)
+    assert_select "#cqDecisionModal select[name='quality[nc_slot]'] option", count: 15 # invite + NC 1 à NC 14
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale", nc_slot: "")
+    assert_response :unprocessable_entity
+    assert_select ".verify-errors", text: /Emplacement à choisir/
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale", nc_slot: 15) # hors étagère
+    assert_response :unprocessable_entity
+    assert @toy.reload.pending?
+
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale", nc_slot: 5)
+    assert_equal "Jouet renvoyé en revalorisation : je le pose en NC 5.", flash[:notice]
+    assert_equal 5, @toy.reload.quality_checks.sole.nc_slot
+    assert_equal({ 5 => 1 }, QualityCheck.nc_occupancy)
+    assert_match(/posé en NC 5/, @toy.actions.order(:id).last.content)
+    get toys_path(filter: "review")
+    assert_select ".toy-card-review-badge .toy-card-nc-slot", text: "NC 5"
+    # le contrôleur suivant voit que l'emplacement est déjà pris (sans être bloqué)
+    other = create_toy(operator: @operator)
+    get verify_toy_path(other)
+    assert_select "select[name='quality[nc_slot]'] option[value='5']", text: "NC 5 · déjà 1 jouet"
+    sign_out @admin
+
+    sign_in @operator
+    get edit_toy_path(@toy)
+    assert_select ".quality-round--past .quality-round-title", text: /posé en NC 5/
+    patch toy_path(@toy), params: { toy: { operator_note: "Nettoyé", clean: "1", photo: photo_upload } }
+    assert @toy.reload.pending?
+    assert_empty QualityCheck.nc_occupancy
+    sign_out @operator
+
+    # 2e refus : le jouet à arbitrer est posé sur l'étagère lui aussi ; au rebut, rien à choisir
+    sign_in @admin
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Toujours sale", nc_slot: "")
+    assert_response :unprocessable_entity
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Toujours sale", nc_slot: 9)
+    assert @toy.reload.arbitrage?
+    assert_equal "2e refus, jouet à arbitrer : je le pose en NC 9.", flash[:notice]
+    assert_equal({ 9 => 1 }, QualityCheck.nc_occupancy)
+    get toys_path(filter: "arbitrage")
+    assert_select ".toy-card-review-badge .toy-card-nc-slot", text: "NC 9"
+    get verify_toy_path(@toy)
+    assert_select "select[name='quality[nc_slot]']", count: 0
+    decide(other, "suppr", causes: %w[nettoyage], comment: "Irrécupérable", nc_slot: "")
+    assert other.reload.suppr?
+  end
+
+  test "nombre d'emplacements NC réglable au tableau de bord" do
+    sign_in @admin
+    patch quality_setting_path, params: { quality_setting: { nc_slots: 6 } }
+    assert_equal 6, QualitySetting.current.nc_slots
+    get verify_toy_path(@toy)
+    assert_select "select[name='quality[nc_slot]'] option", count: 7
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale", nc_slot: 7)
+    assert_response :unprocessable_entity
+    patch quality_setting_path, params: { quality_setting: { nc_slots: 0 } }
+    assert_equal 6, QualitySetting.current.nc_slots
   end
 
   test "1er tour : mise en vente sans commentaire = bon du 1er coup" do
@@ -146,7 +208,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     @toy.update_columns(clean: true, complete: true, playable: true)
     sign_in @admin
     patch confirm_verify_toy_path(@toy),
-          params: { status: "review", quality: { causes: %w[nettoyage photo], comment: "Sale, photo floue" },
+          params: { status: "review", quality: { causes: %w[nettoyage photo], comment: "Sale, photo floue", nc_slot: 2 },
                     toy: { clean: "0", complete: "0", playable: "0" } }
     @toy.reload
     assert @toy.review?

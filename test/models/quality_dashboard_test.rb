@@ -11,7 +11,7 @@ class QualityDashboardTest < ActiveSupport::TestCase
   def check(operator, decision, causes: [], comment: nil)
     toy = create_toy(operator: operator, real_price: 5)
     control = QualityControl.new(toy, checker: @admin)
-    assert control.decide(outcome: decision, causes: causes, comment: comment), toy.errors.full_messages.to_sentence
+    assert control.decide(outcome: decision, causes: causes, comment: comment, nc_slot: 1), toy.errors.full_messages.to_sentence
     toy
   end
 

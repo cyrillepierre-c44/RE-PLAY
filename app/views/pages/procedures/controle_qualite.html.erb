@@ -22,11 +22,12 @@
         <li><strong>Le commentaire du contrôle qualité</strong>.</li>
       </ul>
       <figure class="procedure-shot procedure-shot--phone">
-        <%= image_tag "procedures/cq-problemes.jpg", alt: "Fenêtre ouverte par Revaloriser : les problèmes détectés à cocher, dont deux en orange, et le bouton Confirmer le refus", loading: "lazy" %>
+        <%= image_tag "procedures/cq-problemes.jpg", alt: "Fenêtre ouverte par Revaloriser : les problèmes détectés à cocher, dont deux en orange, l'emplacement choisi sur l'étagère, et le bouton Confirmer le refus", loading: "lazy" %>
         <figcaption>La fenêtre des problèmes détectés</figcaption>
       </figure>
       <ul class="procedure-list">
         <li><strong>Les problèmes détectés</strong> n'apparaissent que si vous touchez <strong>Revaloriser</strong> ou <strong>Jeter</strong> : une fenêtre s'ouvre avec <%= QualityCause::CQ_OFFERED.size %> causes à cocher (légende dépliable). Écrivez d'abord le commentaire du contrôle qualité sur la page : le bouton de confirmation se libère dès qu'une cause est cochée et que ce commentaire est rempli.</li>
+        <li><strong>L'emplacement sur l'étagère</strong> : quand vous refusez un jouet (1<sup>er</sup> ou 2<sup>e</sup> tour), choisissez dans la même fenêtre l'emplacement où vous le posez, de <strong>NC 1</strong> à <strong>NC <%= QualitySetting.current.nc_slots %></strong>. Ce sont de simples marquages : un emplacement reçoit plusieurs jouets, et la liste indique ceux qui en portent déjà. La personne qui a le jouet en charge lira cet emplacement dans la pastille blanche du bandeau « CQ refusé » ou « À arbitrer » pour aller le chercher. Rien à choisir pour <strong>Jeter</strong>.</li>
       </ul>
     </div>
   </section>
@@ -40,7 +41,7 @@
           <thead><tr><th scope="col">Bouton</th><th scope="col">Effet</th><th scope="col">Obligatoire</th></tr></thead>
           <tbody>
             <tr><th scope="row"><i class="fa-solid fa-store" aria-hidden="true"></i> Mise en vente</th><td>Le jouet passe dans « Prêts ».</td><td>Le vrai prix du jouet. Le commentaire seulement au 2<sup>e</sup> tour.</td></tr>
-            <tr><th scope="row"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Revaloriser</th><td>Le jouet retourne chez l'opérateur, en « CQ refusé ».</td><td>Au moins une cause, et un commentaire.</td></tr>
+            <tr><th scope="row"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Revaloriser</th><td>Le jouet retourne chez l'opérateur, en « CQ refusé ».</td><td>Au moins une cause, un commentaire et l'emplacement sur l'étagère.</td></tr>
             <tr><th scope="row"><i class="fa-solid fa-trash" aria-hidden="true"></i> Jeter</th><td>Le jouet part au rebut.</td><td>Au moins une cause, et un commentaire.</td></tr>
           </tbody>
         </table>

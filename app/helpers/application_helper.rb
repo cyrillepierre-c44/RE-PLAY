@@ -14,8 +14,15 @@ module ApplicationHelper
             end
     icon = toy.arbitrage? ? "fa-scale-balanced" : "fa-triangle-exclamation"
     content_tag(:div, class: "toy-card-review-badge #{'toy-card-review-badge--late' if late}") do
+      # Emplacement sur l'étagère des non-conformités : où aller chercher le jouet.
+      slot = check&.nc_slot_label
       safe_join([tag.i(class: "fa-solid #{icon}", aria: { hidden: true }), " ",
-                 [label, since, ("en retard" if late)].compact.join(" · ")])
+                 [label, since, ("en retard" if late)].compact.join(" · "),
+                 (if slot
+                    tag.span(class: "toy-card-nc-slot", title: "Emplacement sur l'étagère des non-conformités") do
+                      safe_join([tag.i(class: "fa-solid fa-location-dot", aria: { hidden: true }), slot])
+                    end
+                  end)].compact)
     end
   end
 

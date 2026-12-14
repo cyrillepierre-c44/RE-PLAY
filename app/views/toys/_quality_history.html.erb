@@ -8,6 +8,7 @@
       <%= check.round == QualityCheck::ARBITRATION_ROUND ? "Arbitrage" : "#{check.round == 1 ? '1er' : '2e'} tour" %>
       · <%= { "accepted" => "validé", "refused" => "refusé", "vrac" => "vrac", "don" => "don", "discarded" => "jeté" }[check.decision] %>
       le <%= check.created_at.in_time_zone(WorkingDays::ZONE).strftime("%d/%m/%Y") %>
+      <% if check.nc_slot %>· <i class="fa-solid fa-location-dot" aria-hidden="true"></i> posé en <%= check.nc_slot_label %><% end %>
     </div>
     <%# Ce que le contrôleur a coché : pictogrammes orange (couleur du « CQ refusé ») sur fond gris %>
     <% if check.causes.any? %>

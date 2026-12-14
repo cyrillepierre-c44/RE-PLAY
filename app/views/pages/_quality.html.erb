@@ -499,6 +499,10 @@
         <%= f.label :min_sample, "Pas de % sous (jouets)", class: "filter-label" %>
         <%= f.number_field :min_sample, min: 1, max: 500, class: "form-control verify-input" %>
       </div>
+      <div class="col-12 col-md">
+        <%= f.label :nc_slots, "Emplacements NC (étagère)", class: "filter-label" %>
+        <%= f.number_field :nc_slots, min: 1, max: 99, class: "form-control verify-input" %>
+      </div>
       <div class="col-12 col-md-auto">
         <button type="submit" class="btn btn-primary w-100" aria-label="Enregistrer les objectifs"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
       </div>

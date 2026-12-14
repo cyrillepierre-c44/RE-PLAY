@@ -140,7 +140,7 @@
     <div>
       <h2>Régler les objectifs</h2>
       <figure class="procedure-shot procedure-shot--wide">
-        <%= image_tag "procedures/tb-objectifs.jpg", alt: "Bloc « Régler les objectifs » déplié : trois champs et le bouton de validation", loading: "lazy" %>
+        <%= image_tag "procedures/tb-objectifs.jpg", alt: "Bloc « Régler les objectifs » déplié : les champs à régler et le bouton de validation", loading: "lazy" %>
       </figure>
       <p>En bas du volet qualité, dépliez <strong>« Régler les objectifs »</strong> <i class="fa-solid fa-sliders" aria-hidden="true"></i>, modifiez les valeurs puis validez avec le bouton ✓.</p>
       <div class="table-responsive">
@@ -151,6 +151,7 @@
             <tr><th scope="row">Bon du 1<sup>er</sup> coup TRI</th><td><%= setting.target_tri %> %</td><td>Déplace le pointillé de la carte TRI et du tableau par responsable.</td></tr>
             <tr><th scope="row">Pas de % sous</th><td><%= setting.min_sample %> jouets</td><td>Fixe le nombre de jouets contrôlés à partir duquel un pourcentage s'affiche, pour un atelier, un opérateur ou une semaine.</td></tr>
             <tr><th scope="row">Rouge après</th><td><%= setting.red_after_days %> jours ouvrés</td><td>Change le moment où le bandeau « CQ refusé » passe de l'orange au rouge, pour tout le monde.</td></tr>
+            <tr><th scope="row">Emplacements NC</th><td><%= setting.nc_slots %> emplacements</td><td>Fixe le nombre de places de l'étagère des non-conformités proposées au contrôle qualité quand il renvoie un jouet en revalorisation : NC 1 à NC <%= setting.nc_slots %>. Les jouets déjà posés gardent leur place.</td></tr>
           </tbody>
         </table>
       </div>

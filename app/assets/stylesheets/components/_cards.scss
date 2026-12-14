@@ -966,6 +966,21 @@ a.toy-card {
 // ── Suivi qualité : causes, tours de contrôle, réattribution ────────────────
 .toy-card-review-badge--late { background: rgba($danger-red, 0.92); }
 
+// Emplacement sur l'étagère des non-conformités (NC 3) : pastille blanche dans le bandeau.
+.toy-card-nc-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: $white;
+  color: $navy;
+  font-size: 1.15em;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .cause-chips {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1077,6 +1092,7 @@ a.toy-card {
 // Fenêtre « problèmes détectés » du refus et du rebut.
 .cq-decision-modal {
   .cq-decision-question { display: block; font-size: 0.9rem; font-weight: 700; color: $navy; margin-bottom: 0.6rem; }
+  .cq-decision-slot { margin-top: 1rem; }
   .cq-decision-hint { flex: 1 1 100%; margin: 0; font-size: 0.8rem; font-weight: 700; color: #5B6472; text-align: center; }
   .cq-decision-confirm { font-weight: 700; border: 1.5px solid transparent;
     &:disabled { opacity: 0.45; } }
