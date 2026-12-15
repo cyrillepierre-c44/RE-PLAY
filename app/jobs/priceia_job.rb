@@ -86,6 +86,10 @@ class PriceiaJob < ApplicationJob
       toy.clear_pricing_blocked!
       Rails.logger.info("PriceiaJob : J#{toy_id} → #{price.to_i} € (#{criteria}) — #{usage_summary(message.usage)}")
     else
+      # L'IA a répondu sans chiffre (par exemple « ce n'est pas un jouet », J1612 le 15/12/2026) :
+      # la relancer redonnerait la même réponse. La fiche passe « prix à saisir », comme pour
+      # une image refusée, et sort du bandeau violet des prix manquants.
+      toy.mark_pricing_blocked!
       Rails.logger.warn("PriceiaJob : J#{toy_id} réponse sans prix (#{criteria}) — #{answer.first(200).inspect} — " \
                         "#{usage_summary(message.usage)}")
     end

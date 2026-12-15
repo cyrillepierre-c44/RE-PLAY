@@ -72,6 +72,12 @@ class Toy < ApplicationRecord
 
   def discard_cause_labels = QualityCause.discard_labels(discard_causes)
   scope :waiting, -> { where(status: %i[pending review]) }
+  # Prix IA à (re)calculer : jouet en attente, avec photo, sans prix — sauf ceux marqués
+  # « prix à saisir » (image refusée ou réponse sans chiffre) : les relancer ne change rien.
+  scope :missing_price, lambda {
+    waiting.where(price: nil).joins(:photo_attachment)
+           .where("toys.admin_comment IS NULL OR toys.admin_comment NOT LIKE ?", "%#{sanitize_sql_like(PRICING_BLOCKED_NOTE)}%")
+  }
   scope :validated, -> { where(status: :market) }
   scope :deleted, -> { where(status: :suppr) }
   scope :sold, -> { where(sold: true) }

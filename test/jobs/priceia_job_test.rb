@@ -81,6 +81,16 @@ class PriceiaJobTest < ActiveJob::TestCase
     assert_no_enqueued_jobs only: PriceiaJob
   end
 
+  test "réponse sans chiffre (« ce n'est pas un jouet ») : fiche marquée « prix à saisir », sortie des prix manquants" do
+    assert_includes Toy.missing_price, @toy
+    perform(answer("Je ne peux pas estimer le prix : l'objet est un stylo, pas un jouet."))
+    @toy.reload
+    assert_nil @toy.price
+    assert @toy.pricing_blocked?
+    assert_not_includes Toy.missing_price, @toy
+    assert_no_enqueued_jobs only: PriceiaJob
+  end
+
   test "le marquage ne se duplique pas si le job est relancé" do
     perform(refusing_api)
     perform(refusing_api)
