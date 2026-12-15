@@ -66,6 +66,11 @@ class ToyPolicy < ApplicationPolicy
     verify?
   end
 
+  # Corriger ou annuler un refus du contrôle qualité pas encore retraité.
+  def edit_refusal? = verify?
+  def update_refusal? = verify?
+  def cancel_refusal? = verify?
+
   def quick_discard?
     user.present? && !user.admin?
   end

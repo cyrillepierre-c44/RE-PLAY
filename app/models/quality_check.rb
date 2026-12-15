@@ -44,6 +44,13 @@ class QualityCheck < ApplicationRecord
     working_days_open > threshold
   end
 
+  # Refus encore modifiable ou annulable par le contrôle : c'est la non-conformité
+  # en cours du jouet et personne ne l'a encore retraitée ni tranchée. Dès que
+  # l'opérateur a enregistré sa reprise, le refus est figé.
+  def correctable?
+    refused? && reworked_at.nil? && resolved_at.nil? && toy.open_check == self
+  end
+
   def cause_labels = QualityCause.cq_labels(causes)
 
   # Emplacement sur l'étagère des non-conformités où le contrôle a posé le jouet

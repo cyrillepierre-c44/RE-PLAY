@@ -1,0 +1,84 @@
+<% content_for :title, "Corriger le refus · Jouet J#{@toy.id} · RE-PLAY" %>
+<% input = @quality_input %>
+<%# Causes proposées : les 9 en cours, plus une ancienne cause retirée si ce refus la porte déjà. %>
+<% causes = QualityCause::CQ_OFFERED + QualityCause::CQ.select { |cause| @check.causes.include?(cause.key) && QualityCause::CQ_OFFERED.exclude?(cause) } %>
+
+<div class="container py-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <%= link_to toy_path(@toy), class: "btn-back-boxes", "aria-label": "Retour" do %>
+      <i class="fa-solid fa-circle-arrow-left" aria-hidden="true"></i>
+      <i class="fa-solid fa-gift btn-back-context-icon" aria-hidden="true"></i>
+    <% end %>
+    <span class="toy-show-category-badge" style="font-size:2rem; max-width:none;"><i class="fa-solid fa-gift me-1"></i>J<%= @toy.id %></span>
+  </div>
+
+  <div class="verify-header mb-3">
+    <h1 class="toy-show-title">
+      <i class="fa-solid fa-pen me-2"></i>Corriger le refus
+    </h1>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-md-4">
+      <div class="verify-photo-wrap">
+        <% if @toy.photo.attached? %>
+          <%= image_tag @toy.photo, alt: "Photo du jouet J#{@toy.id}", class: "verify-photo" %>
+        <% else %>
+          <div class="verify-no-photo"><i class="fa-solid fa-image"></i></div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-8">
+      <% if @toy.errors.any? %>
+        <div class="alert alert-danger verify-errors" role="alert">
+          <% @toy.errors.full_messages.each do |message| %>
+            <div><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i><%= message %></div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <%= form_with url: update_refusal_toy_path(@toy), method: :patch do %>
+        <div class="quality-round refusal-edit mb-3">
+          <div class="quality-round-title">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            <%= @check.round == 1 ? "1er" : "2e" %> tour · refusé le <%= @check.created_at.in_time_zone(WorkingDays::ZONE).strftime("%d/%m/%Y") %>
+          </div>
+
+          <p class="quality-round-label"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Problèmes détectés · au moins un</p>
+          <%= render "shared/cause_chips", causes: causes, name: "quality[causes][]", selected: input[:causes], prefix: "cq_cause", tone: :cq %>
+
+          <%# Un ancien refus (avant l'étagère) n'a pas d'emplacement : il reste facultatif pour lui. %>
+            <label for="cq_nc_slot" class="quality-round-label mt-3"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Emplacement sur l'étagère</label>
+            <%= select_tag "quality[nc_slot]", nc_slot_options(input[:nc_slot], except: @check),
+                  prompt: "Vide — je choisis où je pose le jouet", id: "cq_nc_slot", class: "form-select verify-select" %>
+
+          <label for="cq_comment_field" class="quality-round-label mt-3">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Commentaire du contrôle qualité · obligatoire
+          </label>
+          <%= text_area_tag "quality[comment]", input[:comment], id: "cq_comment_field", rows: 3, class: "form-control verify-input",
+                placeholder: "Vide — à remplir par le contrôle qualité" %>
+        </div>
+
+        <div class="verify-decisions">
+          <%= button_tag class: "verify-btn verify-btn-review" do %>
+            <i class="fa-solid fa-check"></i>
+            <span>Enregistrer la correction</span>
+          <% end %>
+        </div>
+      <% end %>
+
+      <%# Annuler : le refus disparaît, le jouet repart au contrôle. %>
+      <div class="reassign-box mt-3">
+        <div class="reassign-label"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Ce jouet n'aurait pas dû être refusé ?</div>
+        <p class="refusal-cancel-help">
+          Le refus est effacé et ne compte plus comme une non-conformité. Le jouet attend de nouveau le contrôle : je le reprends sur l'étagère<%= " (#{@check.nc_slot_label})" if @check.nc_slot %>.
+        </p>
+        <%= button_to cancel_refusal_toy_path(@toy), method: :delete, class: "btn reassign-btn",
+              form: { data: { turbo_confirm: "Annuler le refus du jouet J#{@toy.id} ? Il repart en attente de contrôle." } } do %>
+          <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>Annuler ce refus
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

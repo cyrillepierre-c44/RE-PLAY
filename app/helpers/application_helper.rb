@@ -26,6 +26,19 @@ module ApplicationHelper
     end
   end
 
+  # Liste des emplacements de l'étagère des non-conformités, avec le nombre de
+  # jouets déjà posés sur chacun. `except` : le refus qu'on est en train de
+  # corriger, pour que le jouet ne se compte pas lui-même.
+  def nc_slot_options(selected, except: nil)
+    occupancy = QualityCheck.nc_occupancy
+    occupancy[except.nc_slot] -= 1 if except&.nc_slot && occupancy[except.nc_slot]
+    slots = QualitySetting.current.nc_slot_range.map do |n|
+      count = occupancy[n].to_i
+      [count.zero? ? "NC #{n}" : "NC #{n} · déjà #{count} jouet#{'s' if count > 1}", n]
+    end
+    options_for_select(slots, selected.to_s.to_i)
+  end
+
   # Un jouet peut ne pas (encore) avoir de catégorie : créé depuis une caisse
   # « Grosses pièces », il n'hérite pas de celle de la caisse et attend le choix
   # de l'opérateur. Les badges affichent alors un point d'interrogation.

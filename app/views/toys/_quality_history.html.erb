@@ -25,5 +25,11 @@
     <% end %>
     <div class="quality-round-label"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Commentaire du contrôle qualité</div>
     <div class="quality-round-text <%= 'is-empty' if check.cq_comment.blank? %>"><%= check.cq_comment.presence || "Aucun commentaire" %></div>
+    <%# Le contrôleur s'est trompé : tant que le jouet n'a pas été retraité, il corrige ou annule son refus. %>
+    <% if check.correctable? && policy(toy).edit_refusal? %>
+      <%= link_to edit_refusal_toy_path(toy), class: "btn reassign-btn quality-round-fix mt-2" do %>
+        <i class="fa-solid fa-pen me-1" aria-hidden="true"></i>Corriger ou annuler ce refus
+      <% end %>
+    <% end %>
   </div>
 <% end %>
