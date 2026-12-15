@@ -60,7 +60,7 @@ class ToysController < ApplicationController
     @rework_count = rework.count
     red_after = QualitySetting.current.red_after_days
     @rework_late = rework.includes(:quality_checks).any? { |toy| toy.open_check&.late?(red_after) }
-    @missing_price_count = current_user.admin? ? Toy.waiting.where(price: nil).joins(:photo_attachment).count : 0
+    @missing_price_count = current_user.admin? ? Toy.missing_price.count : 0
     session.delete(:price_refresh_total) # ancien format
     refresh = session[:price_refresh]
     return unless current_user.admin? && refresh.present?
@@ -219,7 +219,7 @@ class ToysController < ApplicationController
 
   def refresh_missing_prices
     authorize Toy, :refresh_missing_prices?
-    toys = Toy.waiting.where(price: nil).joins(:photo_attachment)
+    toys = Toy.missing_price
     session[:price_refresh] = { "total" => toys.count, "started_at" => Time.current.to_i }
     toys.find_each do |toy|
       PriceiaJob.perform_later(toy.id, french: toy.french, ce_mark: toy.ce_mark, safe: toy.safe, clean: toy.clean,
@@ -232,7 +232,7 @@ class ToysController < ApplicationController
 
   def refresh_prices_status
     authorize Toy, :refresh_prices_status?
-    render json: { remaining: Toy.waiting.where(price: nil).joins(:photo_attachment).count }
+    render json: { remaining: Toy.missing_price.count }
   end
 
   def cancel_price_refresh
