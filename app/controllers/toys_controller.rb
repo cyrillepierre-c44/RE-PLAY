@@ -1,5 +1,6 @@
 class ToysController < ApplicationController
-  before_action :set_toy, only: %i[show edit update destroy verify confirm_verify restore toggle_sold refresh_price reassign]
+  before_action :set_toy, only: %i[show edit update destroy verify confirm_verify restore toggle_sold refresh_price reassign
+                                   edit_refusal update_refusal cancel_refusal]
   before_action :box_find, only: %i[new create quick_discard]
   helper_method :new_flow?
 
@@ -287,6 +288,48 @@ class ToysController < ApplicationController
     end
   end
 
+  # Le contrôleur s'est trompé en refusant : tant que le jouet n'a pas été
+  # retraité, il corrige le refus (causes, commentaire, emplacement) ou l'annule.
+  def edit_refusal
+    authorize @toy
+    @check = QualityControl.new(@toy, checker: current_user).correctable_check
+    return redirect_to(toy_path(@toy), alert: "Ce refus ne peut plus être modifié.") unless @check
+
+    @quality_input = { causes: @check.causes, comment: @check.cq_comment, nc_slot: @check.nc_slot }
+  end
+
+  def update_refusal
+    authorize @toy
+    control = QualityControl.new(@toy, checker: current_user)
+    cq = params[:quality] || {}
+    @check = control.correctable_check
+    return redirect_to(toy_path(@toy), alert: "Ce refus ne peut plus être modifié.", status: :see_other) unless @check
+
+    if control.amend(causes: cq[:causes], comment: cq[:comment], nc_slot: cq[:nc_slot])
+      log_refusal_change("a corrigé le refus du", detail: refusal_detail(@check))
+      notice = "Refus du jouet J#{@toy.id} corrigé."
+      notice = "#{notice.delete_suffix('.')} : je le pose en #{@check.nc_slot_label}." if @check.nc_slot_previously_changed?
+      redirect_to toy_path(@toy), status: :see_other, notice: notice
+    else
+      @check.restore_attributes
+      @quality_input = { causes: Array(cq[:causes]), comment: cq[:comment], nc_slot: cq[:nc_slot] }
+      render :edit_refusal, status: :unprocessable_entity
+    end
+  end
+
+  def cancel_refusal
+    authorize @toy
+    control = QualityControl.new(@toy, checker: current_user)
+    check = control.correctable_check
+    if control.cancel_refusal
+      log_refusal_change("a annulé le refus du", round: check.round, detail: refusal_detail(check))
+      back = @toy.pending? ? verify_toy_path(@toy) : toy_path(@toy)
+      redirect_to back, status: :see_other, notice: "Refus annulé : le jouet J#{@toy.id} attend de nouveau le contrôle."
+    else
+      redirect_to toy_path(@toy), status: :see_other, alert: "Ce refus ne peut plus être annulé."
+    end
+  end
+
   # Un admin confie le jouet à un autre opérateur (opérateur absent). La
   # non-conformité reste comptée au valorisateur d'origine.
   def reassign
@@ -324,12 +367,21 @@ class ToysController < ApplicationController
     check = @control.check
     return unless check
 
-    detail = [check.cause_labels.join(", ").presence, check.cq_comment,
-              check.nc_slot_label && "posé en #{check.nc_slot_label}"].compact.join(" — ")
+    detail = refusal_detail(check)
     verb = check.refused? ? "a refusé au CQ" : "a contrôlé"
     label = "#{verb} le jouet J#{@toy.id} (tour #{check.round})"
     Action.create!(user: current_user, actionable: @toy,
                    content: "[CQ] #{current_user.email} #{label}#{" : #{detail}" if detail.present?}".first(1000))
+  end
+
+  def refusal_detail(check)
+    [check.cause_labels.join(", ").presence, check.cq_comment,
+     check.nc_slot_label && "posé en #{check.nc_slot_label}"].compact.join(" — ")
+  end
+
+  def log_refusal_change(verb, detail:, round: @check.round)
+    label = "[CQ] #{current_user.email} #{verb} jouet J#{@toy.id} (tour #{round})"
+    Action.create!(user: current_user, actionable: @toy, content: "#{label}#{" : #{detail}" if detail.present?}".first(1000))
   end
 
   def box_find

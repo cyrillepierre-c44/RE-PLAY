@@ -369,4 +369,102 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     get new_box_toy_path(create_box)
     assert_equal @operator, Toy.last.operator
   end
+
+  # ── Le contrôleur s'est trompé : corriger ou annuler un refus ──────────────
+
+  test "corriger un refus : causes, commentaire et emplacement, tant que le jouet n'est pas retraité" do
+    sign_in @admin
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale", nc_slot: 5)
+    check = @toy.reload.quality_checks.sole
+    get toy_path(@toy)
+    assert_select "a[href='#{edit_refusal_toy_path(@toy)}']", text: /Corriger ou annuler ce refus/
+    get edit_refusal_toy_path(@toy)
+    assert_select "input[name='quality[causes][]']", count: QualityCause::CQ_OFFERED.size
+    assert_select "input[name='quality[causes][]'][checked]", count: 1
+    assert_select "select[name='quality[nc_slot]'] option[selected]", text: "NC 5" # le jouet ne se compte pas lui-même
+    assert_select "textarea[name='quality[comment]']", text: /Sale/
+
+    # mêmes règles qu'au refus
+    patch update_refusal_toy_path(@toy), params: { quality: { causes: [], comment: "", nc_slot: "" } }
+    assert_response :unprocessable_entity
+    assert_select ".verify-errors > div", count: 3
+    assert_equal ["Sale", 5, %w[nettoyage]], check.reload.values_at(:cq_comment, :nc_slot, :causes)
+
+    patch update_refusal_toy_path(@toy), params: { quality: { causes: %w[completude securite], comment: "Il manque un dé", nc_slot: 7 } }
+    assert_redirected_to toy_path(@toy)
+    assert_equal "Refus du jouet J#{@toy.id} corrigé : je le pose en NC 7.", flash[:notice]
+    assert_equal ["Il manque un dé", 7, %w[completude securite]], check.reload.values_at(:cq_comment, :nc_slot, :causes)
+    assert @toy.reload.review?
+    assert_equal({ 7 => 1 }, QualityCheck.nc_occupancy)
+    assert_match(/a corrigé le refus du jouet J#{@toy.id} \(tour 1\) : .*Il manque un dé — posé en NC 7/, @toy.actions.order(:id).last.content)
+    sign_out @admin
+
+    # l'opérateur ne voit pas le bouton et n'y a pas accès
+    sign_in @operator
+    get edit_toy_path(@toy)
+    assert_select "a[href='#{edit_refusal_toy_path(@toy)}']", count: 0
+    patch update_refusal_toy_path(@toy), params: { quality: { causes: %w[nettoyage], comment: "x", nc_slot: 1 } }
+    assert_equal "Il manque un dé", check.reload.cq_comment
+    delete cancel_refusal_toy_path(@toy)
+    assert @toy.reload.review?
+
+    # une fois retraité, le refus est figé
+    patch toy_path(@toy), params: { toy: { operator_note: "Dé ajouté", photo: photo_upload } }
+    assert @toy.reload.pending?
+    sign_out @operator
+    sign_in @admin
+    get toy_path(@toy)
+    assert_select "a[href='#{edit_refusal_toy_path(@toy)}']", count: 0
+    get edit_refusal_toy_path(@toy)
+    assert_redirected_to toy_path(@toy)
+    patch update_refusal_toy_path(@toy), params: { quality: { causes: %w[nettoyage], comment: "x", nc_slot: 1 } }
+    delete cancel_refusal_toy_path(@toy)
+    assert_equal "Il manque un dé", check.reload.cq_comment
+  end
+
+  test "annuler un refus du 1er tour : le jouet attend de nouveau le contrôle, sans non-conformité" do
+    sign_in @admin
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale", nc_slot: 5)
+    assert_nil @toy.reload.operator_note
+    delete cancel_refusal_toy_path(@toy)
+    assert_redirected_to verify_toy_path(@toy)
+    @toy.reload
+    assert @toy.pending?
+    assert_equal "Nettoyé au chiffon", @toy.operator_note, "la note de l'opérateur revient"
+    assert_empty @toy.quality_checks
+    assert_empty QualityCheck.nc_occupancy
+    assert_match(/a annulé le refus du jouet J#{@toy.id} \(tour 1\) : .*Sale — posé en NC 5/, @toy.actions.order(:id).last.content)
+    # le contrôle reprend au 1er tour : mise en vente sans commentaire = bon du 1er coup
+    follow_redirect!
+    assert_select ".quality-round-title", text: /1er tour/
+    decide(@toy, "market")
+    assert @toy.reload.market?
+    assert_equal [[1, "accepted"]], @toy.quality_checks.pluck(:round, :decision)
+  end
+
+  test "annuler un 2e refus : le jouet revient au 2e tour et le 1er refus est rouvert" do
+    sign_in @admin
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale")
+    first = @toy.reload.quality_checks.sole
+    sign_out @admin
+    sign_in @operator
+    patch toy_path(@toy), params: { toy: { operator_note: "Nettoyé", photo: photo_upload } }
+    sign_out @operator
+    sign_in @admin
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Toujours sale", nc_slot: 9)
+    assert @toy.reload.arbitrage?
+    assert_not_nil first.reload.resolved_at
+
+    get edit_refusal_toy_path(@toy)
+    assert_select ".quality-round-title", text: /2e tour/
+    delete cancel_refusal_toy_path(@toy)
+    @toy.reload
+    assert @toy.pending?
+    assert_equal "Nettoyé", @toy.operator_note
+    assert_equal [first], @toy.quality_checks.to_a
+    assert_nil first.reload.resolved_at
+    assert_not_nil first.reworked_at
+    get verify_toy_path(@toy)
+    assert_select ".quality-round-title", text: /2e tour/
+  end
 end

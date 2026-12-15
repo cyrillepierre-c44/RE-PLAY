@@ -82,6 +82,55 @@ class QualityControl
     toy.errors.empty?
   end
 
+  # ── Le contrôleur s'est trompé ──────────────────────────────────────────
+  # Tant que le refus n'a pas été retraité (jouet encore « CQ refusé » ou « À
+  # arbitrer »), le contrôle peut le corriger ou l'annuler. Demandé par Cyrille
+  # le 15/12/2026.
+
+  # Le refus en cours, s'il est encore modifiable.
+  def correctable_check
+    check = toy.open_check
+    check if check&.correctable?
+  end
+
+  # Corrige le refus en cours : causes, commentaire, emplacement sur l'étagère.
+  # Mêmes règles qu'au refus (au moins une cause, commentaire obligatoire,
+  # emplacement obligatoire — sauf pour un ancien refus qui n'en avait pas).
+  def amend(causes:, comment:, nc_slot:)
+    @check = correctable_check or return add_error("Ce refus ne peut plus être modifié.") && false
+    slot_required = @check.nc_slot.present? || nc_slot.present?
+    @check.assign_attributes(causes: Array(causes).compact_blank, cq_comment: comment.to_s.strip.presence)
+    slot_missing = slot_required && !assign_nc_slot(nc_slot)
+    @check.valid?
+    copy_check_errors
+    add_error("Emplacement à choisir : où le jouet est posé sur l'étagère (NC 1 à NC #{QualitySetting.current.nc_slots})") if slot_missing
+    return false if toy.errors.any?
+
+    @check.save!
+  end
+
+  # Annule le refus en cours, comme s'il n'avait pas eu lieu : le contrôle est
+  # supprimé (il ne compte plus comme non-conformité), le jouet retrouve son
+  # état d'avant et la note de l'opérateur revient. La trace reste dans le
+  # journal des actions.
+  def cancel_refusal
+    @check = correctable_check or return add_error("Ce refus ne peut plus être annulé.") && false
+
+    Toy.transaction do
+      # Le refus avait fermé la non-conformité du tour précédent : on la rouvre.
+      reopened = toy.quality_checks.refused.where.not(id: @check.id)
+                    .where(resolved_at: (@check.created_at - 5.seconds)..@check.created_at)
+      # Cas rare : jouet refusé une 2e fois sans avoir été retraité → il redevient « CQ refusé ».
+      back_to_review = reopened.where(reworked_at: nil).exists?
+      reopened.update_all(resolved_at: nil)
+      toy.update!(status: back_to_review ? "review" : "pending",
+                  operator_note: toy.operator_note.presence || @check.operator_comment)
+      @check.destroy!
+    end
+    toy.quality_checks.reset
+    true
+  end
+
   private
 
   def build_check(decision, current_round, causes, comment)

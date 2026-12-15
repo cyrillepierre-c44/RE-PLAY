@@ -150,14 +150,9 @@
                 <%# Emplacement sur l'étagère des non-conformités : à chaque refus (1er ou 2e tour),
                     jamais au rebut. Un jouet à arbitrer ne peut plus être refusé. %>
                 <% unless @toy.arbitrage? %>
-                  <% occupancy = QualityCheck.nc_occupancy %>
                   <div class="cq-decision-slot" data-cq-decision-target="forReview">
                     <label for="cq_nc_slot" class="cq-decision-question"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Emplacement sur l'étagère</label>
-                    <%= select_tag "quality[nc_slot]",
-                          options_for_select(QualitySetting.current.nc_slot_range.map { |n|
-                            count = occupancy[n].to_i
-                            [count.zero? ? "NC #{n}" : "NC #{n} · déjà #{count} jouet#{'s' if count > 1}", n]
-                          }, input[:nc_slot].to_s.to_i),
+                    <%= select_tag "quality[nc_slot]", nc_slot_options(input[:nc_slot]),
                           prompt: "Vide — je choisis où je pose le jouet", id: "cq_nc_slot", class: "form-select verify-select",
                           data: { cq_decision_target: "slot" } %>
                   </div>
