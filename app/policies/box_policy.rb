@@ -39,16 +39,14 @@ class BoxPolicy < ApplicationPolicy
     user.admin? || record.actions.where(user: user).any?
   end
 
-  # Règle métier : c'est l'opérateur du TRI qui marque la caisse vide quand il la
-  # récupère — donc celui qui l'a créée (ou modifiée). Celui qui vient de la vider
-  # (dernier à avoir créé un jouet depuis celle-ci) le peut aussi, et chacun peut
-  # la remettre en cours en cas de fausse manip. L'admin peut toujours.
+  # Tout le monde peut marquer une caisse vide, ou la remettre en cours en cas de fausse
+  # manip (demandé par Cyrille le 21/12/2026). En pratique ce n'est pas toujours le créateur
+  # de la caisse : c'est le valoriste qui sort le dernier jouet, ou un opérateur du TRI qui
+  # vient chercher les caisses vides dans l'atelier de valorisation. Avant, seuls le créateur,
+  # la personne du dernier jouet et les admins le pouvaient. Le journal garde qui l'a fait.
+  # Un brouillon n'est pas encore une caisse.
   def toggle_empty?
-    return true if user.admin?
-    return true if record.actions.exists?(user: user)
-
-    last_toy = record.toys.not_draft.order(created_at: :desc).first
-    last_toy.present? && last_toy.actions.exists?(user: user)
+    !record.draft?
   end
 
   def restore?
