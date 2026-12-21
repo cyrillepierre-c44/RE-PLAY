@@ -98,6 +98,10 @@ class Toy < ApplicationRecord
   # « Grosses pièces » décrit une caisse, pas un jouet.
   def category_is_a_toy_category
     errors.add(:category, "doit être la catégorie du jouet") if category&.mixed?
+    # Une catégorie retirée garde ses anciens jouets mais n'en reçoit plus.
+    return unless category&.retired? && category_id_changed?
+
+    errors.add(:category, "n'est plus utilisée : choisissez-en une autre")
   end
 
   # Un jouet déjà parti (vendu, jeté, vrac, don) ne peut plus être photographié.

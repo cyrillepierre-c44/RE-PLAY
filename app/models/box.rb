@@ -24,10 +24,11 @@ class Box < ApplicationRecord
   scope :deleted, -> { where(status: :suppr) }
 
   # Catégorie donnée par défaut à un jouet créé depuis cette caisse : celle de la
-  # caisse, sauf pour une caisse mélangée (« Grosses pièces ») où chaque jouet
-  # a sa propre catégorie, à choisir par l'opérateur.
+  # caisse, sauf pour une caisse mélangée (« Grosses pièces ») ou d'une catégorie
+  # retirée (« Lego & Playmobil ») : chaque jouet a sa propre catégorie, à choisir
+  # par l'opérateur.
   def toy_category
-    category unless category&.mixed?
+    category unless category&.mixed? || category&.retired?
   end
 
   private

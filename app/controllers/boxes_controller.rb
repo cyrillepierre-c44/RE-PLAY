@@ -31,7 +31,7 @@ class BoxesController < ApplicationController
                                        user: current_user).select(:actionable_id))
           end
     @count_scope = params[:category_id].present? ? own.where(category_id: params[:category_id]) : own
-    @categories = Category.all.order(:name)
+    @categories = Category.selectable.order(:name)
     @drafts = own.draft.order(:id)
   end
 
