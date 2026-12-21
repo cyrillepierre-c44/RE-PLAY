@@ -35,6 +35,7 @@ namespace :procedures do
       "Jeux de construction" => "fa-hammer", "Figurines et mini monde" => "fa-chess-pawn", "Imitation" => "fa-masks-theater" }
       .each { |name, icon| Category.create!(name: name, icon: icon) }
     Category.create!(name: "Grosses pièces", icon: "fa-dolly", mixed: true)
+    Category.fill_provisional_gammes!
     cat = ->(start) { Category.where("name LIKE ?", "#{start}%").first! }
 
     user = ->(name, admin: false) { User.create!(email: "#{name}@example.com", password: password, admin: admin) }

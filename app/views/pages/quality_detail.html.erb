@@ -3,7 +3,9 @@
 <% fmt = ->(time) { time.in_time_zone(WorkingDays::ZONE).strftime("%d/%m") } %>
 <turbo-frame id="quality-detail">
   <%= render "shared/print_header", title: @title, subtitle: "Tableau de bord qualité · #{period_label}" %>
-  <% if @charts %>
+  <% if @saturation %>
+    <%= render "pages/saturation_chart", person: @saturation, productivity: Productivity.new(@quality.range) %>
+  <% elsif @charts %>
     <%# Un ou plusieurs graphiques (QualityDashboard#chart_group), puis le lien vers la liste des jouets. %>
     <% several = @charts[:charts].size > 1 %>
     <% if several %>

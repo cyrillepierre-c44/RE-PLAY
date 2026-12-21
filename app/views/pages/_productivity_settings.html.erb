@@ -1,0 +1,52 @@
+<%# Réglages de la productivité (admins) : cible, horaires payés, pause, temps de gamme — QualitySetting, Category#gamme_minutes. %>
+<details class="detail-card p-4 mt-3 quality-card quality-settings">
+  <summary><i class="fa-solid fa-stopwatch me-2 text-coral" aria-hidden="true"></i>Régler la productivité : cible, horaires, temps de gamme</summary>
+  <%= form_with model: setting, url: quality_setting_path, method: :patch, class: "mt-2" do |f| %>
+    <div class="row g-3 align-items-end">
+      <div class="col-6 col-md">
+        <%= f.label :target_saturation, "Cible de saturation (%)", class: "filter-label" %>
+        <%= f.number_field :target_saturation, min: 1, max: 200, class: "form-control verify-input" %>
+      </div>
+      <div class="col-6 col-md">
+        <%= f.label :break_minutes, "Pause par demi-journée (min)", class: "filter-label" %>
+        <%= f.number_field :break_minutes, min: 0, max: 120, class: "form-control verify-input" %>
+      </div>
+      <div class="col-6 col-md">
+        <%= f.label :rework_percent, "Reprise d'un jouet refusé (% du temps de gamme)", class: "filter-label" %>
+        <%= f.number_field :rework_percent, min: 0, max: 100, class: "form-control verify-input" %>
+      </div>
+      <div class="col-6 col-md">
+        <%= f.label :discard_minutes, "Jouet jeté à la sortie de la caisse (min)", class: "filter-label" %>
+        <%= f.number_field :discard_minutes, min: 0, step: 0.5, class: "form-control verify-input" %>
+      </div>
+    </div>
+
+    <h4 class="quality-chart-h4 mt-4">Horaires payés</h4>
+    <p class="quality-sub mb-2">Le temps payé part de l'heure de début, quelle que soit l'heure de connexion. Un enregistrement fait entre la fin et la déconnexion prolonge le temps payé jusqu'à cet enregistrement.</p>
+    <div class="row g-3 align-items-end">
+      <% { am_start_time: "Matin : début", am_end_time: "Matin : fin", am_cutoff_time: "Matin : déconnexion",
+           pm_start_time: "Après-midi : début", pm_end_time: "Après-midi : fin", pm_cutoff_time: "Après-midi : déconnexion" }.each do |field, label| %>
+        <div class="col-6 col-md-2">
+          <%= f.label field, label, class: "filter-label" %>
+          <%= f.time_field field, class: "form-control verify-input", required: true %>
+        </div>
+      <% end %>
+    </div>
+
+    <h4 class="quality-chart-h4 mt-4">Temps de gamme par catégorie (minutes par jouet valorisé)</h4>
+    <p class="quality-sub mb-2">Valeurs <strong>provisoires</strong> tant que le chronométrage n'est pas fait. Une catégorie laissée vide compte zéro.</p>
+    <div class="row g-3 align-items-end">
+      <% Category.for_toys.order(:name).each do |category| %>
+        <div class="col-6 col-md-3">
+          <%= label_tag "gammes_#{category.id}", category.name, class: "filter-label" %>
+          <%= number_field_tag "gammes[#{category.id}]", number_with_precision(category.gamme_minutes, precision: 1, strip_insignificant_zeros: true, separator: "."),
+                               min: 0.5, max: 999, step: 0.5, id: "gammes_#{category.id}", class: "form-control verify-input" %>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="mt-3">
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check me-2" aria-hidden="true"></i>Enregistrer les réglages de productivité</button>
+    </div>
+  <% end %>
+</details>

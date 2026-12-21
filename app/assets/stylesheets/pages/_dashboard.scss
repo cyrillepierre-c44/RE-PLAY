@@ -1083,3 +1083,31 @@ $quality-series: (1: #257de0, 2: #f47230, 3: #00b894, 4: #f2a600, 5: #ee7fac, 6:
   // Sur la racine (et non sur le bloc) : sinon le changement de page nommée laisse une 1re page blanche.
   :root:has(.procedure-page), :root:has(.quality-dash) { page: document; }
 }
+
+// ── Saturation (Productivity) : vert à la cible ou au-dessus, rouge en dessous ──
+.quality-settings .quality-chart-h4 { font-family: inherit; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: $navy; font-weight: 800; }
+.quality-sat-ok { color: $quality-ok; }
+.quality-sat-ko { color: #B42318; }
+.quality-sat-shop { font-size: 0.9rem; color: $quality-ink; font-weight: 700; margin-bottom: 0.75rem; strong { font-size: 1.1rem; } }
+.quality-rate .quality-sat-fill--ok { background: $quality-ok; }
+.quality-rate .quality-sat-fill--ko { background: #D92D20; }
+.quality-rate .quality-sat-target { position: absolute; top: -3px; bottom: -3px; width: 2px; background: $navy; }
+.quality-series-hatched { background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.45) 0 3px, transparent 3px 7px); }
+
+// Bâtons verticaux : un par jour, hauteur = saturation, segments = familles de catégories.
+.quality-satchart {
+  .quality-satchart-scroll { overflow-x: auto; margin: 1.75rem 0 1.25rem; }
+  .quality-satchart-plot { position: relative; height: 280px; margin: 1.25rem 0 2.6rem 2.8rem; min-width: calc(var(--bars) * 34px); }
+  .quality-satchart-grid { position: absolute; left: 0; right: 0; border-top: 1px solid #EEF0F3;
+    span { position: absolute; left: -2.8rem; top: -0.55rem; width: 2.4rem; text-align: right; font-size: 0.7rem; color: $quality-ink; } }
+  .quality-satchart-target { position: absolute; left: 0; right: 0; border-top: 2px dashed $navy; z-index: 2; pointer-events: none;
+    span { position: absolute; left: -2.8rem; top: -0.6rem; width: 2.4rem; text-align: right; font-size: 0.7rem; font-weight: 800; color: $navy; background: $white; } }
+  .quality-satchart-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 6px; padding: 0 4px; }
+  .quality-satchart-col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 22px; }
+  .quality-satchart-bar { position: relative; width: 100%; max-width: 46px; min-height: 3px; display: flex; flex-direction: column; gap: 2px; z-index: 1;
+    .quality-chart-seg { display: block; min-height: 2px; border-radius: 0; flex-basis: 0;
+      &:first-of-type { border-radius: 4px 4px 0 0; } } }
+  .quality-satchart-value { position: absolute; top: -1.15rem; left: 50%; transform: translateX(-50%); font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+    z-index: 3; background: rgba(255, 255, 255, 0.9); padding: 0 2px; border-radius: 3px; }
+  .quality-satchart-day { position: absolute; bottom: -2.4rem; left: 50%; transform: translateX(-50%); font-size: 0.66rem; line-height: 1.15; text-align: center; color: $quality-ink; white-space: nowrap; }
+}

@@ -1,4 +1,21 @@
 module ApplicationHelper
+  # Durée en clair : 225 → « 3 h 45 », 40 → « 40 min ».
+  def duration_label(minutes)
+    hours, rest = minutes.to_f.round.divmod(60)
+    hours.zero? ? "#{rest} min" : "#{hours} h #{format('%02d', rest)}"
+  end
+
+  # Jour court en français, sans fichier de traduction : « mar. 15/12 ».
+  def short_day(date) = "#{%w[dim. lun. mar. mer. jeu. ven. sam.][date.wday]} #{date.strftime('%d/%m')}"
+
+  # Écart en points, signé : +5 pts, −16 pts.
+  def points_label(gap)
+    return "–" if gap.nil?
+    return "0 pt" if gap.zero?
+
+    "#{gap.negative? ? '−' : '+'}#{gap.abs} pts"
+  end
+
   # Bandeau d'un jouet refusé au contrôle qualité : orange tant que le délai est
   # tenu, rouge au-delà de `red_after_days` jours ouvrés (réglage des admins).
   def cq_banner(toy)

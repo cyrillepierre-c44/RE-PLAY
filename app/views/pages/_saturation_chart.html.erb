@@ -1,0 +1,112 @@
+<%# Saturation d'une personne jour après jour : un bâton par jour, découpé par famille de catégories — Productivity#person. %>
+<% pr = productivity %>
+<% total = person[:total] %>
+<div class="quality-detail quality-chart quality-satchart">
+  <h3 class="quality-h3 mb-1"><i class="fa-solid fa-chart-column me-2 text-coral" aria-hidden="true"></i>Saturation de <%= person[:name] %>, jour après jour</h3>
+  <p class="quality-sub mb-2">Hauteur du bâton : temps de gamme produit dans la journée, en pourcentage du temps payé. Couleurs : ce qui a été fait. Pointillé : cible de <%= pr.target %> %.</p>
+
+  <% if person[:days].empty? %>
+    <p class="quality-empty mt-2 mb-0">Rien à afficher sur cette période.</p>
+  <% else %>
+    <p class="quality-sat-shop">
+      Sur la période : <strong class="<%= total[:saturation].to_i >= pr.target ? 'quality-sat-ok' : 'quality-sat-ko' %>"><%= total[:saturation] %> %</strong>
+      · <%= points_label(total[:gap_target]) %> par rapport à la cible
+      <% if person[:row] && person[:row][:gap_workshop] %>· <%= points_label(person[:row][:gap_workshop]) %> par rapport à l'atelier (<%= pr.workshop[:saturation] %> %)<% end %>
+      · <%= duration_label(total[:produced]) %> produites sur <%= duration_label(total[:paid]) %> payées
+    </p>
+
+    <div class="quality-legend" aria-hidden="true">
+      <% person[:series].each do |serie| %>
+        <span><span class="quality-legend-swatch quality-series-<%= serie.slot %> <%= 'quality-series-hatched' if serie.key == Productivity::DISCARD %>"></span><%= serie.label %></span>
+      <% end %>
+    </div>
+
+    <div class="quality-satchart-scroll">
+      <div class="quality-satchart-plot" role="img" style="--bars: <%= person[:days].size %>;"
+           aria-label="Saturation de <%= person[:name] %> : <%= person[:days].map { |day| "#{short_day(day[:date])} #{day[:saturation]} %" }.join(', ') %>. Le détail est dans le tableau qui suit.">
+        <% (0..person[:scale]).step(20).each do |tick| %>
+          <span class="quality-satchart-grid" style="bottom: <%= tick * 100.0 / person[:scale] %>%;"><span><%= tick %> %</span></span>
+        <% end %>
+        <span class="quality-satchart-target" style="bottom: <%= pr.target * 100.0 / person[:scale] %>%;"><span><%= pr.target %> %</span></span>
+        <div class="quality-satchart-bars">
+          <% person[:days].each do |day| %>
+            <div class="quality-satchart-col">
+              <div class="quality-satchart-bar" style="height: <%= (day[:saturation].to_i * 100.0 / person[:scale]).round(1) %>%;">
+                <span class="quality-satchart-value <%= day[:saturation].to_i >= pr.target ? 'quality-sat-ok' : 'quality-sat-ko' %>"><%= day[:saturation] %> %</span>
+                <% person[:series].reverse_each do |serie| %>
+                  <% minutes = day[:segments][serie.key] %>
+                  <% next unless minutes && minutes.positive? %>
+                  <span class="quality-chart-seg quality-series-<%= serie.slot %> <%= 'quality-series-hatched' if serie.key == Productivity::DISCARD %>" style="flex-grow: <%= minutes.round(1) %>;"
+                        title="<%= short_day(day[:date]) %> · <%= serie.label %> : <%= duration_label(minutes) %>"></span>
+                <% end %>
+              </div>
+              <span class="quality-satchart-day"><%= short_day(day[:date]).split.first %><br><%= day[:date].strftime('%d/%m') %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <% if person[:families].any? %>
+      <h4 class="quality-chart-h4">Catégories fortes et faibles</h4>
+      <p class="quality-sub mb-1">Saturation des jours où une famille fait plus de la moitié du temps produit, face à l'atelier ces jours-là.</p>
+      <div class="table-responsive">
+        <table class="quality-table quality-table--stack quality-table--chart">
+          <thead>
+            <tr>
+              <th scope="col">Famille dominante</th>
+              <th scope="col" class="text-end">Jours</th>
+              <th scope="col" class="text-end">Jouets</th>
+              <th scope="col" class="text-end">Sa saturation</th>
+              <th scope="col" class="text-end">Atelier</th>
+              <th scope="col" class="text-end">Écart</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% person[:families].each do |row| %>
+              <tr>
+                <th scope="row"><%= row[:label] %></th>
+                <td class="text-end" data-label="Jours"><%= row[:days] %></td>
+                <td class="text-end" data-label="Jouets"><%= row[:toys] %></td>
+                <td class="text-end fw-bold" data-label="Sa saturation"><%= row[:saturation] %> %</td>
+                <td class="text-end" data-label="Atelier"><%= row[:workshop] %> %</td>
+                <td class="text-end fw-bold <%= row[:gap].to_i >= 0 ? 'quality-sat-ok' : 'quality-sat-ko' %>" data-label="Écart"><%= points_label(row[:gap]) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <h4 class="quality-chart-h4 mt-3">Les chiffres, jour par jour</h4>
+    <div class="table-responsive">
+      <table class="quality-table quality-table--stack quality-table--chart">
+        <thead>
+          <tr>
+            <th scope="col">Jour</th>
+            <th scope="col" class="text-end">Valorisés</th>
+            <th scope="col" class="text-end">Repris</th>
+            <th scope="col" class="text-end">Jetés à la sortie</th>
+            <th scope="col" class="text-end">Temps produit</th>
+            <th scope="col" class="text-end">Temps payé</th>
+            <th scope="col" class="text-end">Saturation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% person[:days].each do |day| %>
+            <tr>
+              <th scope="row"><%= short_day(day[:date]) %></th>
+              <td class="text-end" data-label="Valorisés"><%= day[:toys] %></td>
+              <td class="text-end" data-label="Repris"><%= day[:reworks] %></td>
+              <td class="text-end" data-label="Jetés à la sortie"><%= day[:discarded] %></td>
+              <td class="text-end" data-label="Temps produit"><%= duration_label(day[:produced]) %></td>
+              <td class="text-end" data-label="Temps payé"><%= duration_label(day[:paid]) %></td>
+              <td class="text-end fw-bold <%= day[:saturation].to_i >= pr.target ? 'quality-sat-ok' : 'quality-sat-ko' %>" data-label="Saturation"><%= day[:saturation] %> %</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="quality-hint mt-2 mb-0">Un jour passé en partie à un autre poste (tri, contrôle qualité) donne un bâton bas sans que la personne ait travaillé lentement : l'appli ne sait pas encore à quel poste elle était.</p>
+  <% end %>
+</div>

@@ -198,6 +198,8 @@
     </div>
   </div>
 
+  <%= render "pages/saturation", productivity: productivity, detail: detail, frame: frame %>
+
   <%# ── Jouets valorisés par personne ── %>
   <div class="detail-card p-4 mb-3 quality-card">
     <h3 class="quality-h3">Jouets valorisés par personne</h3>
@@ -555,6 +557,8 @@
       </div>
     <% end %>
   </details>
+
+  <%= render "pages/productivity_settings", setting: s %>
 
   <%# ── Fenêtre de détail (ouverte au clic sur un chiffre) ── %>
   <div class="modal fade quality-detail-modal" tabindex="-1" aria-label="Détail des jouets" data-quality-detail-target="modal">
