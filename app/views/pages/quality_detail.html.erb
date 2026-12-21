@@ -13,6 +13,27 @@
     </div>
     <% if @rows.empty? %>
       <p class="quality-empty mt-2 mb-0">Rien à afficher pour cette sélection.</p>
+    <% elsif @rows.first.is_a?(Hash) %>
+      <%# Jouets jetés après valorisation : QualityDashboard#lost_after %>
+      <div class="table-responsive mt-2">
+        <table class="quality-table quality-table--stack">
+          <thead><tr><th scope="col">Jouet</th><th scope="col">Catégorie</th><th scope="col">Valorisé par</th><th scope="col">Jeté le</th><th scope="col">Où</th><th scope="col">Causes</th><th scope="col">Commentaire CQ</th></tr></thead>
+          <tbody>
+            <% @rows.each do |row| %>
+              <% toy = row[:toy] %>
+              <tr>
+                <th scope="row"><%= link_to "J#{toy.id}", toy_path(toy), data: { turbo_frame: "_top" } %></th>
+                <td data-label="Catégorie"><%= category_name(toy.category) %></td>
+                <td data-label="Valorisé par"><%= short.(toy.operator) %></td>
+                <td data-label="Jeté le"><%= fmt.(row[:at]) %></td>
+                <td data-label="Où"><%= row[:how] %><% unless toy.suppr? %><br><small><%= QualityDashboard::LOST_LABELS[toy.status] %></small><% end %></td>
+                <td data-label="Causes" class="<%= 'quality-none' if row[:causes].empty? %>"><%= row[:causes].join(", ").presence || "Non renseignée" %></td>
+                <td data-label="Commentaire CQ" class="<%= 'quality-none' if row[:comment].blank? %>"><%= row[:comment].presence || "Aucun commentaire" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
     <% elsif @rows.first.is_a?(Toy) %>
       <div class="table-responsive mt-2">
         <table class="quality-table quality-table--stack">

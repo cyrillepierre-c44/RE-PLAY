@@ -148,7 +148,7 @@ class PagesController < ApplicationController
       @title = @chart[:title]
       @rows = []
     else
-      @title, @rows = @quality.detail(params.permit(:scope, :cause, :operator_id, :sorter_id, :week))
+      @title, @rows = @quality.detail(params.permit(:scope, :cause, :operator_id, :sorter_id, :week, :lost))
     end
     render layout: false
   end
