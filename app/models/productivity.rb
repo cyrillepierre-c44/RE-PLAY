@@ -147,9 +147,12 @@ class Productivity
       Action.where(created_at: range).where.not(user_id: nil).pluck(:user_id, :created_at)
             .each { |user_id, at| cells[stamp.call(user_id, at)] }
       Toy.not_draft.where(created_at: range).where.not(operator_id: nil)
-         .pluck(:operator_id, :created_at, :category_id, :discard_causes).each do |user_id, at, category_id, causes|
+         .pluck(:operator_id, :created_at, :category_id, :discard_causes, :status).each do |user_id, at, category_id, causes, status|
         cell = cells[stamp.call(user_id, at)]
-        next add.call(cell, DISCARD, setting.discard_minutes.to_f, :discarded) if causes.present?
+        # Jeté puis remis en valorisation : c'est un jouet valorisé (comme dans QualityDashboard#toys_out).
+        if causes.present? && QualityDashboard::LOST_STATUSES.include?(status)
+          next add.call(cell, DISCARD, setting.discard_minutes.to_f, :discarded)
+        end
 
         key, minutes = gamme.call(category_id)
         add.call(cell, key, minutes, :toys)
