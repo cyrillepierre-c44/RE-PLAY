@@ -189,6 +189,26 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
     assert_equal "jouet.jpg", draft.reload.photo.filename.to_s
   end
 
+  test "caisse de construction d'avant le découpage en cinq catégories : le jouet arrive sans catégorie, à choisir" do
+    sign_in @user
+    construction = Category.create!(name: "Autres jeux de construction")
+    old_box = create_box(category: construction)
+    old_box.update_columns(created_at: Time.zone.local(2026, 12, 18, 10))
+    new_box = create_box(category: construction)
+    new_box.update_columns(created_at: Time.zone.local(2026, 12, 22, 10))
+    assert_equal [nil, construction], [old_box.reload.toy_category, new_box.reload.toy_category]
+
+    get new_box_toy_path(old_box)
+    toy = Toy.last
+    assert_nil toy.category
+    patch toy_path(toy), params: { from_new: "1", toy: { category_id: "", photo: photo_upload } }
+    assert_response :unprocessable_entity
+    assert_select ".invalid-feedback", text: "La catégorie doit être choisie"
+    patch toy_path(toy), params: { from_new: "1", toy: { category_id: construction.id, photo: photo_upload } }
+    assert_response :redirect
+    assert_equal construction, toy.reload.category
+  end
+
   test "photo obligatoire : sans photo, l'enregistrement est refusé et la zone photo passe au rouge" do
     sign_in @user
     get new_box_toy_path(create_box)

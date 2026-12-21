@@ -63,7 +63,8 @@
 
   <%# Catégorie %>
   <div class="mb-2">
-    <%# Caisse « Grosses pièces » : rien de présélectionné, l'opérateur choisit. %>
+    <%# Caisse « Grosses pièces », « Lego & Playmobil » ou de construction d'avant le découpage :
+        rien de présélectionné, l'opérateur choisit (la catégorie est obligatoire : `belongs_to`). %>
     <%= f.association :category, label: false, prompt: "Catégorie…",
         collection: Category.for_toys,
         selected: @toy.category_id || @box&.toy_category&.id,
