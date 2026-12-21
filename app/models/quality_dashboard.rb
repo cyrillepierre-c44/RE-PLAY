@@ -223,6 +223,55 @@ class QualityDashboard
 
   def activity_total = %i[valued discarded total].index_with { |key| activity_rows.sum { |row| row[key] } }
 
+  # ── Jouets jetés : avant ou après la valorisation ─────────────────────────
+  # (dans le code : « lost ». À l'écran on dit « jetés », jamais « perdus » : un jouet
+  # jeté à la sortie de la caisse l'est comme il doit l'être — Cyrille, 21/12/2026.)
+  # Deux familles, à ne pas additionner sans les distinguer :
+  # - avant : jouet écarté à la sortie de la caisse (« jeter directement »), compté à
+  #   la date où il sort de la caisse — il n'a presque rien coûté ;
+  # - après : jouet valorisé puis jeté (rebut au contrôle qualité, à l'arbitrage, ou
+  #   mis à la corbeille par un admin), compté à la date où il est jeté — le temps
+  #   de valorisation est dépensé pour rien.
+  # Rebut, vrac et don sont comptés ensemble. Un jouet remis en
+  # valorisation depuis n'est plus compté. La proportion entre les deux familles dit
+  # si l'on jette trop tôt (surqualité à l'entrée) ou trop tard (valorisation pour rien).
+  LOST_STATUSES = %w[suppr vrac don].freeze
+  LOST_LABELS = { "suppr" => "au rebut", "vrac" => "au vrac", "don" => "en don" }.freeze
+  LOST_ROUNDS = { 1 => "Contrôle qualité, 1er tour", 2 => "Contrôle qualité, 2e tour",
+                  QualityCheck::ARBITRATION_ROUND => "Arbitrage" }.freeze
+
+  def lost_before
+    @lost_before ||= toys_out.select { |toy| discarded_at_entry?(toy) && LOST_STATUSES.include?(toy[:status]) }
+  end
+
+  # [{ toy:, at:, how:, causes:, comment: }] du plus récent au plus ancien.
+  def lost_after
+    @lost_after ||= begin
+      rows = {}
+      QualityCheck.where(decision: %w[discarded vrac don], created_at: range).includes(toy: %i[operator category])
+                  .order(:created_at).each do |check|
+        toy = check.toy
+        next unless LOST_STATUSES.include?(toy.status) && toy.discard_causes.empty?
+
+        how = LOST_ROUNDS.fetch(check.round, "Contrôle qualité")
+        rows[toy.id] = { toy: toy, at: check.created_at, how: how, causes: check.cause_labels, comment: check.cq_comment }
+      end
+      trashed_after_valo(rows.keys).each do |toy, at|
+        rows[toy.id] = { toy: toy, at: at, how: "Corbeille", causes: [], comment: nil }
+      end
+      rows.values.sort_by { |row| row[:at] }.reverse
+    end
+  end
+
+  def lost_total = lost_before.size + lost_after.size
+  def lost_after_share = rate(lost_after.size, lost_total)
+
+  # « 90 au rebut, 34 au vrac, 1 en don »
+  def lost_destinations(statuses)
+    counts = statuses.map(&:to_s).tally
+    LOST_STATUSES.filter_map { |status| "#{counts[status]} #{LOST_LABELS[status]}" if counts[status] }.join(", ")
+  end
+
   # ── Graphiques par catégorie ─────────────────────────────────────────────
   # Ouverts par un clic sur la zone rouge d'une carte (VALO, TRI) ou sur la barre
   # d'une personne. Une ligne par catégorie de jouet, de la plus chargée à la moins
@@ -244,6 +293,7 @@ class QualityDashboard
     when "open" then ["Non-conformités ouvertes", with_people(open_checks)]
     when "late" then ["Non-conformités en retard (rouge)", with_people(late_checks)]
     when "tri" then tri_detail(filter)
+    when "lost_after" then ["Jouets jetés après valorisation", lost_after]
     else valo_detail(filter)
     end
   end
@@ -264,6 +314,17 @@ class QualityDashboard
   end
 
   private
+
+  # Jouets valorisés puis mis à la corbeille par un admin sur la période, hors ceux déjà
+  # comptés (rebut du contrôle qualité) et hors jouets écartés à l'entrée : [[jouet, date], …].
+  def trashed_after_valo(known_ids)
+    trashed = Action.where(actionable_type: "Toy", created_at: range).where("content LIKE ?", "%a supprimé le jouet%")
+                    .order(:created_at).pluck(:actionable_id, :created_at).to_h
+    ids = trashed.keys - known_ids
+    direct = Action.where(actionable_type: "Toy", actionable_id: ids).where("content LIKE ?", "%a jeté directement le jouet%")
+                   .pluck(:actionable_id)
+    Toy.suppr.where(id: ids - direct, discard_causes: []).includes(:operator, :category).map { |toy| [toy, trashed[toy.id]] }
+  end
 
   def valo_chart
     checks = QualityCheck.rated.where(round: 1, created_at: range).joins(:toy).pluck("toys.category_id", :decision, :causes)
@@ -354,6 +415,10 @@ class QualityDashboard
   def tri_detail(filter)
     toys = Toy.where(created_at: range).where.not(discard_causes: []).includes(:operator, :box)
     title = "Jouets écartés à l'entrée de la VALO"
+    if filter[:lost].present? # famille « avant valorisation » : sans ceux remis en valorisation depuis
+      toys = toys.where(status: LOST_STATUSES)
+      title = "Jouets jetés à la sortie de la caisse"
+    end
     if (cause = QualityCause.discard(filter[:cause].to_s))
       toys = toys.where("? = ANY(discard_causes)", cause.key)
       title = "Jetés à l'entrée · #{cause.label}"

@@ -812,6 +812,28 @@ $quality-ink: #5B6472;     // texte secondaire (contraste AA sur blanc)
   &:hover, &:focus-visible { color: $coral-text; }
 }
 
+// ── Jouets jetés : avant (bleu gris) ou après (rouge brique) la valorisation ──
+.quality-lost-before { background: #46639A; color: $white; }
+.quality-lost-after { background: $quality-ko; color: $white; }
+.quality-lost-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem;
+  @media (max-width: 575px) { grid-template-columns: 1fr; } }
+.quality-lost-tile {
+  display: flex; flex-direction: column; gap: 0.1rem; padding: 0.8rem 1rem; border-radius: 0.75rem; min-height: 44px;
+  background: #F4F5F7; color: $navy; text-decoration: none;
+  &:hover, &:focus-visible { background: rgba($coral, 0.12); color: $navy; }
+  .quality-lost-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+  .quality-lost-label { font-size: 0.9rem; font-weight: 800; }
+  small { font-size: 0.75rem; color: $quality-ink; }
+  .quality-legend-swatch { width: 1rem; height: 1rem; margin-right: 0.5rem; vertical-align: 0; }
+}
+.quality-lost-bar {
+  display: flex; gap: 2px; height: 30px;
+  > div { flex: 1 1 0; min-width: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; }
+  > div:first-child { border-radius: 6px 0 0 6px; }
+  > div:last-child { border-radius: 0 6px 6px 0; }
+  > div:only-child { border-radius: 6px; }
+}
+
 // ── Graphique par catégorie (fenêtre de détail) ─────────────────────────────
 // Une barre par catégorie, découpée par cause. Couleurs de série : palette
 // catégorielle fixe, dans cet ordre (voisines distinguables, y compris pour un
@@ -1003,7 +1025,7 @@ $quality-series: (1: #257de0, 2: #f47230, 3: #00b894, 4: #f2a600, 5: #ee7fac, 6:
     .quality-now-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   .quality-split-ok, .quality-split-ko, .quality-rate-fill, .quality-rate-track, .quality-bar-fill, .quality-bar-track,
-  .quality-stock-bar span, .quality-legend-swatch, .quality-chart-seg,
+  .quality-stock-bar span, .quality-legend-swatch, .quality-chart-seg, .quality-lost-bar > div, .quality-lost-tile,
   .quality-cell, .quality-now-tile, .quality-trend {
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }

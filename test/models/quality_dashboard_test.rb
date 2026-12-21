@@ -179,6 +179,29 @@ class QualityDashboardTest < ActiveSupport::TestCase
     assert_equal 1, activity[:series].size
   end
 
+  test "jouets jetés : à la sortie de la caisse d'un côté, après valorisation de l'autre" do
+    box = create_box
+    2.times { create_toy(box: box, operator: @alice, status: "suppr", discard_causes: %w[trop_abime]) }
+    create_toy(box: box, operator: @alice, status: "vrac", discard_causes: %w[incomplet])
+    create_toy(box: box, operator: @alice, status: "pending", discard_causes: %w[sale]) # remis en valorisation : plus compté
+    rebut = check(@bob, "suppr", causes: %w[abime], comment: "Trop usé")
+    trashed = create_toy(box: box, operator: @bob, status: "suppr") # valorisé puis mis à la corbeille par un admin
+    touch(trashed, @admin, content: "admin@example.com a supprimé le jouet J#{trashed.id}")
+    check(@bob, "market") # vendu : pas compté
+
+    q = QualityDashboard.new(@range)
+    assert_equal [3, 2, 5, 40], [q.lost_before.size, q.lost_after.size, q.lost_total, q.lost_after_share]
+    assert_equal [trashed.id, rebut.id].sort, q.lost_after.map { |row| row[:toy].id }.sort
+    assert_equal ["Contrôle qualité, 1er tour", "Corbeille"], q.lost_after.map { |row| row[:how] }.sort
+    assert_equal "2 au rebut, 1 au vrac", q.lost_destinations(q.lost_before.map { |toy| toy[:status] })
+
+    title, rows = q.detail(scope: "lost_after")
+    assert_match(/après valorisation/, title)
+    assert_equal 2, rows.size
+    _, before = q.detail(scope: "tri", lost: "1")
+    assert_equal 3, before.size
+  end
+
   test "sans données, rien ne casse" do
     q = QualityDashboard.new(@range)
     assert_nil q.fpy_valo

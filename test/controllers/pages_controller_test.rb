@@ -87,6 +87,10 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "activity", operator_id: User.first.id)
     assert_response :success
+    get dashboard_quality_detail_path(period: "today", scope: "lost_after")
+    assert_response :success
+    get dashboard_quality_detail_path(period: "today", scope: "tri", lost: 1)
+    assert_response :success
     get dashboard_quality_detail_path(period: "today", scope: "open")
     assert_select "turbo-frame#quality-detail td", text: /Ouverte/
     get dashboard_quality_detail_path(period: "today", week: Date.current.beginning_of_week(:monday).iso8601)
