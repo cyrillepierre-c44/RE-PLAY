@@ -802,6 +802,64 @@ $quality-ink: #5B6472;     // texte secondaire (contraste AA sur blanc)
   // Libellé calé à gauche : le trait d'objectif tombe souvent au milieu de ce segment.
   .quality-split-ko { background: $quality-ko; border-radius: 0 6px 6px 0; justify-content: flex-start; padding-left: 6px; }
   .quality-split-target { position: absolute; top: 0; bottom: -6px; border-left: 3px dashed $navy; }
+  // La zone rouge ouvre le graphique par catégorie.
+  a.quality-split-ko { text-decoration: none; cursor: pointer;
+    &:hover, &:focus-visible { filter: brightness(1.12); color: $white; } }
+}
+.quality-chart-link {
+  display: inline-flex; align-items: center; min-height: 44px; font-size: 0.85rem; font-weight: 800; color: $navy;
+  text-decoration: underline; text-underline-offset: 3px;
+  &:hover, &:focus-visible { color: $coral-text; }
+}
+
+// ── Graphique par catégorie (fenêtre de détail) ─────────────────────────────
+// Une barre par catégorie, découpée par cause. Couleurs de série : palette
+// catégorielle fixe, dans cet ordre (voisines distinguables, y compris pour un
+// œil daltonien) ; la couleur d'une cause ne dépend pas de son rang.
+$quality-series: (1: #257de0, 2: #f47230, 3: #00b894, 4: #f2a600, 5: #ee7fac, 6: #008a17, 7: #6a4ce2, 8: #ec4647);
+@each $slot, $color in $quality-series {
+  .quality-series-#{$slot} { background: $color; color: if($slot == 4, #0b0b0b, $white); }
+}
+.quality-series-other { background: #6B7280; color: $white; }
+.quality-series-single { background: $navy; color: $white; }
+
+.quality-chart {
+  .quality-chart-rows { display: flex; flex-direction: column; gap: 0.55rem; margin: 0.75rem 0 1.25rem; }
+  .quality-chart-row { display: grid; grid-template-columns: minmax(8rem, 15rem) 1fr; align-items: center; gap: 0.75rem; }
+  .quality-chart-name { font-size: 0.85rem; font-weight: 700; color: $navy; text-align: right; line-height: 1.2; }
+  .quality-chart-track { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .quality-chart-bar { display: flex; gap: 2px; height: 22px; min-width: 6px; }
+  .quality-chart-seg {
+    flex: 1 1 0; min-width: 4px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 800; line-height: 1;
+    &:first-child { border-radius: 4px 0 0 4px; }
+    &:last-child { border-radius: 0 4px 4px 0; }
+    &:only-child { border-radius: 4px; }
+  }
+  .quality-chart-total { font-size: 0.9rem; font-weight: 800; color: $navy; }
+  .quality-chart-h4 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: $quality-ink; font-weight: 800; margin: 0 0 0.25rem; }
+  @media (max-width: 767px) {
+    .quality-chart-row { grid-template-columns: 1fr; gap: 0.15rem; }
+    .quality-chart-name { text-align: left; }
+  }
+}
+// Tableau des chiffres sous le graphique : beaucoup de colonnes étroites.
+.quality-detail-modal .quality-table--chart, .quality-table--chart {
+  min-width: 0; font-size: 0.82rem;
+  th, td { vertical-align: middle; padding: 0.4rem 0.3rem; }
+  thead th { font-size: 0.62rem; letter-spacing: 0; }
+  tbody th { white-space: normal; min-width: 10rem; } // les noms de catégorie longs passent à la ligne
+  @media print { &.quality-table thead th { white-space: normal !important; } }
+  thead th { vertical-align: bottom; line-height: 1.25; }
+  // Sur téléphone : une fiche par catégorie, « cause … nombre » sur une ligne, sans les zéros.
+  @media screen and (max-width: 767px) {
+    display: block;
+    tbody, tbody tr, tbody th, tbody td { display: block; width: 100%; }
+    tbody td { display: flex; justify-content: space-between; gap: 1rem; text-align: left !important; padding: 0.1rem 0; }
+    tbody td::before { content: attr(data-label); }
+    tbody td.quality-zero { display: none; }
+    tbody th { font-size: 1rem; }
+  }
 }
 
 .quality-trend {
@@ -835,7 +893,8 @@ $quality-ink: #5B6472;     // texte secondaire (contraste AA sur blanc)
 .quality-rate {
   display: flex; align-items: center; gap: 0.6rem;
   .quality-rate-track { position: relative; flex: 1; height: 14px; background: #EEF0F3; border-radius: 4px; }
-  .quality-rate-fill { height: 14px; background: $quality-ok; border-radius: 4px; }
+  .quality-rate-fill { display: block; height: 14px; background: $quality-ok; border-radius: 4px; }
+  a.quality-rate-track { display: block; cursor: pointer; &:hover, &:focus-visible { background: #D9DDE4; } }
   .quality-rate-target { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed $navy; }
   .quality-rate-value { min-width: 3rem; text-align: right; font-weight: 800; }
   // Barre d'un nombre (jouets valorisés), pas d'un taux : marine, sans vert « bon ».
@@ -944,7 +1003,7 @@ $quality-ink: #5B6472;     // texte secondaire (contraste AA sur blanc)
     .quality-now-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   .quality-split-ok, .quality-split-ko, .quality-rate-fill, .quality-rate-track, .quality-bar-fill, .quality-bar-track,
-  .quality-stock-bar span, .quality-legend-swatch,
+  .quality-stock-bar span, .quality-legend-swatch, .quality-chart-seg,
   .quality-cell, .quality-now-tile, .quality-trend {
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }

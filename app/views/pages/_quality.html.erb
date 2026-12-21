@@ -50,11 +50,13 @@
   <%# ── Bon du 1er coup : VALO et TRI ── %>
   <div class="row g-3 mb-3">
     <% [
-         { title: "Atelier VALO", value: q.fpy_valo, target: s.target_valo, bad: "NC", total: q.valo_total,
+         { title: "Atelier VALO", value: q.fpy_valo, target: s.target_valo, bad: "NC", total: q.valo_total, chart: "valo",
+           chart_label: "Voir les non-conformités par catégorie",
            line: "#{q.valo_ok} validés du 1er coup sur #{q.valo_total} jouets contrôlés sur la période",
            empty: "Aucun jouet contrôlé sur la période.",
            note: (q.reconstructed? ? "Avant le #{q.measured_since_label}, les contrôles sont reconstitués depuis l'ancien journal : chiffre approximatif." : nil) },
-         { title: "Atelier TRI", value: q.fpy_tri, target: s.target_tri, bad: "Jetés", total: q.tri_toys.size,
+         { title: "Atelier TRI", value: q.fpy_tri, target: s.target_tri, bad: "Jetés", total: q.tri_toys.size, chart: "tri",
+           chart_label: "Voir les jouets jetés par catégorie",
            line: "#{q.tri_toys.size - q.tri_rejects.size} gardés sur #{q.tri_toys.size} jouets sortis des caisses #{q.tri_partial? ? "depuis le #{q.measured_since_label}" : 'sur la période'}",
            empty: (q.tri_measured? ? "Aucun jouet sorti des caisses sur la période." : "Non mesuré avant le #{q.measured_since_label} : les raisons d'écarter un jouet ne sont enregistrées que depuis cette date."),
            note: (q.tri_partial? ? "Le TRI n'est mesuré que depuis le #{q.measured_since_label} : les jours d'avant ne sont pas comptés." : nil) }
@@ -80,7 +82,8 @@
             <div class="quality-split mt-2" role="img" aria-label="Bon du premier coup <%= card[:value] %> %, objectif <%= card[:target] %> %">
               <div class="quality-split-ok" style="width: <%= card[:value] %>%;"><% if card[:value] >= 25 %><%= card[:value] %> %<% end %></div>
               <% if card[:value] < 100 %>
-                <div class="quality-split-ko" style="width: <%= 100 - card[:value] %>%;"><% if card[:value] <= 86 %><%= 100 - card[:value] %> %<% end %></div>
+                <%= link_to detail.(scope: "chart", chart: card[:chart]), class: "quality-split-ko", data: frame, title: card[:chart_label],
+                            style: "width: #{100 - card[:value]}%;" do %><% if card[:value] <= 86 %><%= 100 - card[:value] %> %<% end %><% end %>
               <% end %>
               <div class="quality-split-target" style="left: <%= card[:target] %>%;"></div>
             </div>
@@ -92,6 +95,11 @@
                 <i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>Objectif atteint.
               <% end %>
             </p>
+            <% if card[:value] < 100 %>
+              <%= link_to detail.(scope: "chart", chart: card[:chart]), class: "quality-chart-link", data: frame do %>
+                <i class="fa-solid fa-chart-bar me-1" aria-hidden="true"></i><%= card[:chart_label] %>
+              <% end %>
+            <% end %>
           <% end %>
           <% if card[:note] && card[:total].positive? %>
             <p class="quality-period-note mt-2 mb-0"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i><%= card[:note] %></p>
@@ -193,7 +201,7 @@
   <%# ── Jouets valorisés par personne ── %>
   <div class="detail-card p-4 mb-3 quality-card">
     <h3 class="quality-h3">Jouets valorisés par personne</h3>
-    <p class="quality-sub">Nombre de <strong>jouets</strong> sortis des caisses par chaque personne sur la période, comptés une seule fois à la date où la fiche est créée — pas le nombre de lignes du journal, où un même jouet apparaît plusieurs fois. Les brouillons non terminés ne comptent pas.</p>
+    <p class="quality-sub">Nombre de <strong>jouets</strong> sortis des caisses par chaque personne sur la période, comptés une seule fois à la date où la fiche est créée — pas le nombre de lignes du journal, où un même jouet apparaît plusieurs fois. Les brouillons non terminés ne comptent pas. Touchez une barre pour voir les catégories de la personne.</p>
     <% if q.activity_rows.empty? %>
       <p class="quality-empty mb-0">Aucun jouet sorti des caisses sur la période.</p>
     <% else %>
@@ -214,9 +222,12 @@
                 <th scope="row"><%= short.(row[:user]) %></th>
                 <td>
                   <div class="quality-rate">
-                    <div class="quality-rate-track">
-                      <div class="quality-rate-fill quality-rate-fill--count" style="width: <%= (row[:valued] * 100.0 / max_valued).round %>%;"></div>
-                    </div>
+                    <%= link_to_if row[:id] && row[:valued].positive?, content_tag(:span, "", class: "quality-rate-fill quality-rate-fill--count", style: "width: #{(row[:valued] * 100.0 / max_valued).round}%;"),
+                                   detail.(scope: "chart", chart: "activity", operator_id: row[:id]),
+                                   class: "quality-rate-track", data: frame, title: "Voir les jouets de #{short.(row[:user])} par catégorie",
+                                   "aria-label": "Jouets de #{short.(row[:user])} par catégorie" do |fill| %>
+                      <span class="quality-rate-track"><%= fill %></span>
+                    <% end %>
                     <span class="quality-rate-value"><%= row[:valued] %></span>
                   </div>
                 </td>

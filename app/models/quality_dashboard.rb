@@ -23,6 +23,10 @@ class QualityDashboard
   TOP_CAUSES = 5
   TRI_MEASURED_SINCE = Time.find_zone(WorkingDays::ZONE).local(2026, 12, 7)
   WEEKS = 8
+  # Graphiques par catégorie : nombre de couleurs que l'œil distingue dans une barre découpée.
+  # Les causes suivantes du catalogue sont regroupées dans un segment gris.
+  CHART_COLORS = 8
+  Series = Struct.new(:key, :label, :slot)
 
   attr_reader :range, :setting
 
@@ -156,9 +160,10 @@ class QualityDashboard
   # ── TRI ─────────────────────────────────────────────────────────────────
   def toys_out
     @toys_out ||= Toy.not_draft.where(created_at: range)
-                     .pluck(:id, :box_id, :status, :discard_causes, :operator_id, :created_at)
-                     .map do |id, box_id, status, causes, operator_id, created_at|
-                       { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id, created_at: created_at }
+                     .pluck(:id, :box_id, :status, :discard_causes, :operator_id, :created_at, :category_id)
+                     .map do |id, box_id, status, causes, operator_id, created_at, category_id|
+                       { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id, created_at: created_at,
+                         category_id: category_id }
                      end
   end
 
@@ -218,6 +223,20 @@ class QualityDashboard
 
   def activity_total = %i[valued discarded total].index_with { |key| activity_rows.sum { |row| row[key] } }
 
+  # ── Graphiques par catégorie ─────────────────────────────────────────────
+  # Ouverts par un clic sur la zone rouge d'une carte (VALO, TRI) ou sur la barre
+  # d'une personne. Une ligne par catégorie de jouet, de la plus chargée à la moins
+  # chargée ; la barre est découpée par cause. Un jouet qui a deux causes compte
+  # dans deux segments : la barre compte des problèmes, la colonne « jouets » des jouets.
+  # Renvoie { title:, sub:, note:, unit:, series:, rows:, max:, base_label:, rate_label: }.
+  def category_chart(kind, operator_id: nil)
+    case kind.to_s
+    when "tri" then tri_chart
+    when "activity" then activity_chart(operator_id)
+    else valo_chart
+    end
+  end
+
   # ── Détail (clic sur une barre, un point, une case…) ─────────────────────
   # Renvoie [titre, contrôles] ou, pour le TRI, [titre, jouets].
   def detail(filter)
@@ -245,6 +264,70 @@ class QualityDashboard
   end
 
   private
+
+  def valo_chart
+    checks = QualityCheck.rated.where(round: 1, created_at: range).joins(:toy).pluck("toys.category_id", :decision, :causes)
+    refused = checks.select { |_, decision, _| decision == "refused" }
+    build_chart(
+      title: "Non-conformités VALO par catégorie",
+      sub: "Jouets refusés au 1er contrôle sur la période, par catégorie et par cause.",
+      unit: "problème", base_label: "Contrôlés", rate_label: "Refusés",
+      catalog: QualityCause::CQ.reject(&:retired) + QualityCause::CQ.select(&:retired) + [QualityCause::UNKNOWN],
+      items: refused.map { |category_id, _, causes| [category_id, causes.presence || [QualityCause::UNKNOWN.key]] },
+      bases: checks.map(&:first).tally,
+      note: if reconstructed?
+              "Avant le #{measured_since_label}, les contrôles sont reconstitués depuis l'ancien journal : causes approximatives."
+            end
+    )
+  end
+
+  def tri_chart
+    build_chart(
+      title: "Jouets que le TRI aurait dû écarter, par catégorie",
+      sub: "Jouets jetés à la sortie de la caisse pour une cause que le TRI vérifie, par catégorie et par cause.",
+      unit: "problème", base_label: "Sortis des caisses", rate_label: "Jetés",
+      catalog: QualityCause::DISCARD.select(&:tri),
+      items: tri_rejects.map { |toy| [toy[:category_id], toy[:causes] & QualityCause::TRI_KEYS] },
+      bases: tri_toys.map { |toy| toy[:category_id] }.tally,
+      note: if !tri_measured? then "Non mesuré avant le #{measured_since_label}."
+            elsif tri_partial? then "Le TRI n'est mesuré que depuis le #{measured_since_label} : les jours d'avant ne sont pas comptés."
+            end
+    )
+  end
+
+  def activity_chart(operator_id)
+    toys = toys_out.reject { |toy| discarded_at_entry?(toy) }
+    toys = toys.select { |toy| toy[:operator_id].to_s == operator_id.to_s } if operator_id.present?
+    build_chart(
+      title: ["Jouets valorisés par catégorie", (short_name(operator_id) if operator_id.present?)].compact.join(" · "),
+      sub: "Jouets sortis des caisses et valorisés sur la période (écartés à l'entrée et brouillons non comptés).",
+      unit: "jouet", catalog: [Series.new("valued", "Valorisés")],
+      items: toys.map { |toy| [toy[:category_id], ["valued"]] }
+    )
+  end
+
+  # items : [[category_id, [clés de cause]], …], un élément par jouet. bases : { category_id => jouets examinés }.
+  # La couleur d'une cause tient à sa place dans le catalogue, pas à son rang sur la période :
+  # elle ne change pas d'une période à l'autre.
+  def build_chart(title:, sub:, unit:, catalog:, items:, bases: nil, base_label: nil, rate_label: nil, note: nil)
+    extra = catalog.drop(CHART_COLORS)
+    series = catalog.first(CHART_COLORS).each_with_index.map do |cause, i|
+      Series.new(cause.key, cause.label, catalog.one? ? "single" : i + 1)
+    end
+    series << Series.new("other", extra.size == 1 ? extra.first.label : "Autres causes", "other") if extra.any?
+    known = series.to_h { |serie| [serie.key, true] }
+    names = Category.where(id: items.map(&:first).uniq.compact).pluck(:id, :name).to_h
+    rows = items.group_by(&:first).map do |category_id, group|
+      segments = group.flat_map(&:last).map { |key| known[key] ? key : "other" }.tally
+      base = bases && bases[category_id].to_i
+      { name: names[category_id] || "À choisir", total: segments.values.sum, toys: group.size, segments: segments,
+        base: base, rate: (rate(group.size, base) if base && reliable?(base)) }
+    end
+    rows.sort_by! { |row| [-row[:total], row[:name]] }
+    used = rows.flat_map { |row| row[:segments].keys }.uniq
+    { title: title, sub: sub, note: note, unit: unit, series: series.select { |serie| used.include?(serie.key) },
+      rows: rows, max: rows.map { |row| row[:total] }.max.to_i, base_label: base_label, rate_label: rate_label }
+  end
 
   def valo_detail(filter)
     checks = QualityCheck.refused.where(created_at: range).includes(toy: %i[operator assignee quality_checks])

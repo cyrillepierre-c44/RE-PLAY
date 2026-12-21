@@ -81,6 +81,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#quality-detail td", text: "Encore sale"
     get dashboard_quality_detail_path(period: "today", scope: "tri", cause: "dangereux")
     assert_select "turbo-frame#quality-detail td", text: "Dangereux"
+    get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "valo")
+    assert_select "turbo-frame#quality-detail .quality-chart-row", minimum: 1
+    get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "tri")
+    assert_response :success
+    get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "activity", operator_id: User.first.id)
+    assert_response :success
     get dashboard_quality_detail_path(period: "today", scope: "open")
     assert_select "turbo-frame#quality-detail td", text: /Ouverte/
     get dashboard_quality_detail_path(period: "today", week: Date.current.beginning_of_week(:monday).iso8601)
