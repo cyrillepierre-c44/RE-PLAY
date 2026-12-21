@@ -2,6 +2,7 @@ class ToysController < ApplicationController
   before_action :set_toy, only: %i[show edit update destroy verify confirm_verify restore toggle_sold refresh_price reassign
                                    edit_refusal update_refusal cancel_refusal]
   before_action :box_find, only: %i[new create quick_discard]
+  before_action :rework_first!, only: %i[new create quick_discard]
   helper_method :new_flow?
 
   # SYSTEM_PROMPT = "Tu es un expert en vente de jouet d'occasion reconditionnés issus de dons.
@@ -60,6 +61,7 @@ class ToysController < ApplicationController
     @rework_count = rework.count
     red_after = QualitySetting.current.red_after_days
     @rework_late = rework.includes(:quality_checks).any? { |toy| toy.open_check&.late?(red_after) }
+    @blocking_count = Toy.blocking_rework_for(current_user).size
     @missing_price_count = current_user.admin? ? Toy.missing_price.count : 0
     session.delete(:price_refresh_total) # ancien format
     refresh = session[:price_refresh]
@@ -386,6 +388,18 @@ class ToysController < ApplicationController
 
   def box_find
     @box = Box.find(params[:box_id])
+  end
+
+  # « Les NC avant tout » : pas de nouveau jouet sorti d'une caisse tant qu'un jouet refusé
+  # un jour précédent attend d'être repris (admins qui valorisent compris). Décidé avec
+  # Cyrille le 21/12/2026 : le rappel à la connexion et l'étagère ne suffisaient pas.
+  # Le blocage ne se lève qu'en reprenant le jouet, ou quand un admin le confie à quelqu'un d'autre.
+  def rework_first!
+    count = Toy.blocking_rework_for(current_user).size
+    return if count.zero?
+
+    redirect_to toys_path(filter: "review"), status: :see_other,
+                                             alert: "Reprenez d'abord #{count == 1 ? 'votre jouet refusé' : "vos #{count} jouets refusés"}."
   end
 
   def set_toy

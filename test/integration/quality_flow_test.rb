@@ -465,6 +465,61 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert @toy.reload.arbitrage?
   end
 
+  test "les NC avant tout : pas de nouveau jouet tant qu'un refus d'un jour précédent attend d'être repris" do
+    box = create_box
+    sign_in @admin
+    decide(@toy, "review", causes: %w[completude], comment: "Il manque la règle", nc_slot: 6)
+    sign_out @admin
+
+    # Refus du jour : le travail en cours n'est pas coupé.
+    sign_in @operator
+    assert_difference -> { Toy.count }, 1 do
+      get new_box_toy_path(box)
+    end
+    assert_redirected_to(/edit/)
+
+    # Le lendemain : plus de nouveau jouet ni de « jeter directement », on est renvoyé sur « À reprendre ».
+    @toy.quality_checks.sole.update_columns(created_at: 1.day.ago)
+    assert_no_difference -> { Toy.count } do
+      get new_box_toy_path(box)
+      assert_redirected_to toys_path(filter: "review")
+      post quick_discard_box_toys_path(box), params: { toy: { discard_causes: %w[sale] } }
+      assert_redirected_to toys_path(filter: "review")
+    end
+    assert_match(/votre jouet refusé/, flash[:alert])
+    follow_redirect!
+    assert_select ".rework-first-note", text: /Pas de nouveau jouet/
+
+    # Seule issue pour l'opérateur : reprendre le jouet. Le blocage tombe aussitôt.
+    patch toy_path(@toy), params: { toy: { operator_note: "Règle retrouvée", photo: photo_upload } }
+    assert @toy.reload.pending?
+    assert_difference -> { Toy.count }, 1 do
+      get new_box_toy_path(box)
+    end
+    sign_out @operator
+  end
+
+  test "les NC avant tout : un jouet confié à quelqu'un d'autre libère l'un et bloque l'autre" do
+    box = create_box
+    other = create_user
+    sign_in @admin
+    decide(@toy, "review", causes: %w[completude], comment: "Il manque la règle", nc_slot: 6)
+    @toy.quality_checks.sole.update_columns(created_at: 1.day.ago)
+    patch reassign_toy_path(@toy), params: { user_id: other.id }
+    sign_out @admin
+
+    sign_in @operator
+    assert_difference -> { Toy.count }, 1 do
+      get new_box_toy_path(box)
+    end
+    sign_out @operator
+    sign_in other
+    assert_no_difference -> { Toy.count } do
+      get new_box_toy_path(box)
+    end
+    assert_redirected_to toys_path(filter: "review")
+  end
+
   test "annuler un 2e refus : le jouet revient au 2e tour et le 1er refus est rouvert" do
     sign_in @admin
     decide(@toy, "review", causes: %w[nettoyage], comment: "Sale")

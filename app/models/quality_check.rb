@@ -28,6 +28,15 @@ class QualityCheck < ApplicationRecord
   def refused? = decision == "refused"
   def accepted? = decision == "accepted"
 
+  # « Les NC avant tout » : ce refus empêche-t-il son responsable de sortir un nouveau jouet ?
+  # Oui s'il date d'un jour précédent (un refus tombé en pleine journée ne coupe pas le travail
+  # en cours : on commence la journée suivante par lui) et qu'il n'est pas retraité.
+  # Pas de sortie de secours pour l'opérateur, voulu par Cyrille : il reprend le jouet comme il
+  # peut, le 2e contrôle tranche, puis l'arbitrage ; absent ou à un autre poste, un admin confie.
+  def blocking?(now = Time.current)
+    refused? && reworked_at.nil? && resolved_at.nil? && created_at < now.in_time_zone(WorkingDays::ZONE).beginning_of_day
+  end
+
   # Commentaire CQ obligatoire à chaque refus et à tout ce qui n'est pas une
   # validation du 1er coup (2e tour, arbitrage, vrac, don, rebut).
   def comment_required?

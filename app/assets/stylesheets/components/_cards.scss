@@ -1163,6 +1163,8 @@ form.tri-checklist--complete .tri-checklist-fill { background: darken($mint, 15%
 .reassign-label { display: block; font-size: 0.85rem; font-weight: 700; color: $navy; margin-bottom: 0.35rem; }
 .reassign-note { font-size: 0.8rem; color: #5B6472; margin-top: 0.35rem; }
 
+.rework-first-note { display: block; margin-top: 0.3rem; font-weight: 800; color: #B42318; }
+
 // ── Pagination des listes : deux grosses flèches, « page / total » ───────────
 .list-pager {
   display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin: 1.5rem 0 0.5rem;
