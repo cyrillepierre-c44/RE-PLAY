@@ -132,6 +132,7 @@ class PagesController < ApplicationController
     @user_id     = params[:user_id].presence
     @actions     = filtered_actions
     @quality = QualityDashboard.new(period_range)
+    @productivity = Productivity.new(period_range)
     @recent_actions = @actions.order(created_at: :desc).limit(100)
     @categories     = Category.all
     @users          = User.order(:email)
@@ -143,7 +144,11 @@ class PagesController < ApplicationController
     authorize :page, :dashboard?
     @period = params[:period].presence || "prev_day"
     @quality = QualityDashboard.new(period_range)
-    if params[:scope] == "chart" # graphique par catégorie (zone rouge d'une carte, barre d'une personne)
+    if params[:scope] == "saturation" # saturation d'une personne, jour après jour
+      @saturation = Productivity.new(period_range).person(params[:operator_id])
+      @title = "Saturation de #{@saturation[:name]}, jour après jour"
+      @rows = []
+    elsif params[:scope] == "chart" # graphique par catégorie (zone rouge d'une carte, barre d'une personne)
       @charts = @quality.chart_group(params[:chart], operator_id: params[:operator_id])
       @title = @charts[:title]
       @rows = []

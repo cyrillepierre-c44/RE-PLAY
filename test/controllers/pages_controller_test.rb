@@ -104,6 +104,21 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [85, 97, 2, 15], QualitySetting.current.then { |s| [s.target_valo, s.target_tri, s.red_after_days, s.min_sample] }
     patch quality_setting_path, params: { quality_setting: { target_valo: 150 } }
     assert_equal 85, QualitySetting.current.target_valo
+
+    # Productivité : la carte, le graphique d'une personne, les réglages (cible, horaires, temps de gamme).
+    get dashboard_path(period: "today")
+    assert_select ".quality-saturation"
+    assert_select "input[name='quality_setting[am_start_time]'][value='08:30']"
+    get dashboard_quality_detail_path(period: "today", scope: "saturation", operator_id: User.first.id)
+    assert_select "turbo-frame#quality-detail .quality-satchart"
+    category = Category.for_toys.first
+    patch quality_setting_path, params: { quality_setting: { target_saturation: 75, break_minutes: 20, am_start_time: "09:00", discard_minutes: "2.5" },
+                                          gammes: { category.id => "12,5" } }
+    setting = QualitySetting.current
+    assert_equal [75, 20, 540, 2.5, 12.5],
+                 [setting.target_saturation, setting.break_minutes, setting.am_start, setting.discard_minutes.to_f, category.reload.gamme_minutes.to_f]
+    patch quality_setting_path, params: { quality_setting: { am_start_time: "14:00" }, gammes: { category.id => "30" } }
+    assert_equal [540, 12.5], [QualitySetting.current.am_start, category.reload.gamme_minutes.to_f] # horaires dans le désordre : rien n'est enregistré
   end
 
   test "volet qualité refusé à un employé" do

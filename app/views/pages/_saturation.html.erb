@@ -1,0 +1,61 @@
+<%# Saturation par personne : temps de gamme produit ÷ temps payé, face à la cible et à l'atelier — Productivity. %>
+<% pr = productivity %>
+<% shop = pr.workshop %>
+<div class="detail-card p-4 mb-3 quality-card quality-saturation">
+  <h3 class="quality-h3">Saturation par personne</h3>
+  <p class="quality-sub">Temps de gamme des jouets faits (valorisés, repris, jetés à la sortie de la caisse) divisé par le temps payé, pause retirée. Cible : <strong><%= pr.target %> %</strong>. Touchez une barre pour voir la personne jour après jour.</p>
+  <% if pr.rows.empty? %>
+    <p class="quality-empty mb-0">Aucun jouet fait sur la période.</p>
+  <% else %>
+    <% scale = [100, pr.target, *pr.rows.map { |row| row[:saturation].to_i }].max %>
+    <p class="quality-sat-shop">
+      Atelier : <strong class="<%= shop[:saturation].to_i >= pr.target ? 'quality-sat-ok' : 'quality-sat-ko' %>"><%= shop[:saturation] %> %</strong>
+      · <%= points_label(shop[:gap_target]) %> par rapport à la cible
+      · <%= duration_label(shop[:produced]) %> produites sur <%= duration_label(shop[:paid]) %> payées
+    </p>
+    <div class="table-responsive">
+      <table class="quality-table quality-table--saturation">
+        <thead>
+          <tr>
+            <th scope="col">Personne</th>
+            <th scope="col" style="width:34%;">Saturation</th>
+            <th scope="col" class="text-end">Écart à la cible</th>
+            <th scope="col" class="text-end">Écart à l'atelier</th>
+            <th scope="col" class="text-end">Temps produit</th>
+            <th scope="col" class="text-end">Temps payé</th>
+            <th scope="col" class="text-end">Jours</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% pr.rows.each do |row| %>
+            <% ok = row[:saturation].to_i >= pr.target %>
+            <tr>
+              <th scope="row"><%= row[:name] %></th>
+              <td>
+                <div class="quality-rate">
+                  <%= link_to dashboard_quality_detail_path({ period: @period, start_date: @start_date, end_date: @end_date }.compact.merge(scope: "saturation", operator_id: row[:id])),
+                              class: "quality-rate-track quality-sat-track", data: frame, title: "Voir #{row[:name]} jour après jour",
+                              "aria-label": "Saturation de #{row[:name]} jour après jour" do %>
+                    <span class="quality-rate-fill <%= ok ? 'quality-sat-fill--ok' : 'quality-sat-fill--ko' %>" style="width: <%= (row[:saturation].to_i * 100.0 / scale).round(1) %>%;"></span>
+                    <span class="quality-sat-target" style="left: <%= (pr.target * 100.0 / scale).round(1) %>%;" aria-hidden="true"></span>
+                  <% end %>
+                  <span class="quality-rate-value <%= ok ? 'quality-sat-ok' : 'quality-sat-ko' %>"><%= row[:saturation] %> %</span>
+                </div>
+              </td>
+              <td class="text-end fw-bold <%= ok ? 'quality-sat-ok' : 'quality-sat-ko' %>"><%= points_label(row[:gap_target]) %></td>
+              <td class="text-end <%= row[:gap_workshop].to_i >= 0 ? 'quality-sat-ok' : 'quality-sat-ko' %>"><%= points_label(row[:gap_workshop]) %></td>
+              <td class="text-end"><%= duration_label(row[:produced]) %></td>
+              <td class="text-end"><%= duration_label(row[:paid]) %></td>
+              <td class="text-end"><%= row[:days] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="quality-hint mt-2 mb-0">
+      Vert : à la cible ou au-dessus. Rouge : en dessous. Le trait noir marque la cible. Une demi-journée compte en entier dès que la personne a fait une action dans l'appli :
+      un passage au tri ou au contrôle qualité fait donc baisser la saturation.
+      <% if pr.missing.any? %><br><strong>Temps de gamme à saisir</strong> (jouets comptés à zéro) : <%= pr.missing.to_sentence %>.<% end %>
+    </p>
+  <% end %>
+</div>

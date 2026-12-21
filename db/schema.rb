@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -69,6 +69,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
 
   create_table "categories", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.decimal "gamme_minutes", precision: 5, scale: 1
     t.string "icon", default: "fa-tag"
     t.boolean "mixed", default: false, null: false
     t.string "name"
@@ -107,10 +108,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_090000) do
   end
 
   create_table "quality_settings", force: :cascade do |t|
+    t.integer "am_cutoff", default: 780, null: false
+    t.integer "am_end", default: 765, null: false
+    t.integer "am_start", default: 510, null: false
+    t.integer "break_minutes", default: 15, null: false
     t.datetime "created_at", null: false
+    t.decimal "discard_minutes", precision: 5, scale: 1, default: "5.0", null: false
     t.integer "min_sample", default: 20, null: false
     t.integer "nc_slots", default: 14, null: false
+    t.integer "pm_cutoff", default: 1020, null: false
+    t.integer "pm_end", default: 1005, null: false
+    t.integer "pm_start", default: 810, null: false
     t.integer "red_after_days", default: 3, null: false
+    t.integer "rework_percent", default: 50, null: false
+    t.integer "target_saturation", default: 80, null: false
     t.integer "target_tri", default: 95, null: false
     t.integer "target_valo", default: 90, null: false
     t.datetime "updated_at", null: false
