@@ -33,11 +33,16 @@ class QualityControl
     @checker = checker
   end
 
-  # Tour du prochain contrôle.
+  # Tour du prochain contrôle : on compte les REFUS déjà reçus, pas les contrôles.
+  # Le 2e tour est celui qui suit un refus et une reprise par l'opérateur. Un jouet
+  # déjà validé puis refusé (erreur de bouton rattrapée, jouet repris en rayon) n'a
+  # jamais été repris : son refus est un 1er refus, il part « CQ refusé » chez
+  # l'opérateur. Avant le 21/12/2026 on comptait tous les contrôles, et un tel jouet
+  # passait directement « À arbitrer » sans que l'opérateur le voie (J10346, J332).
   def round
     return QualityCheck::ARBITRATION_ROUND if toy.arbitrage?
 
-    [toy.quality_checks.rated.count + 1, 2].min
+    [toy.quality_checks.refused.count + 1, 2].min
   end
 
   def comment_required_to_accept? = round > 1
