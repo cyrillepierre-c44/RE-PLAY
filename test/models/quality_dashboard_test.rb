@@ -200,6 +200,9 @@ class QualityDashboardTest < ActiveSupport::TestCase
     assert_equal 2, rows.size
     _, before = q.detail(scope: "tri", lost: "1")
     assert_equal 3, before.size
+    # Les deux cartes disent le même nombre : le jouet jeté puis remis en valorisation ne compte nulle part.
+    assert_equal q.lost_before.size, q.tri_rejects.size + q.valo_rejects.size
+    assert_equal q.lost_before.sum { |toy| toy[:causes].size }, q.discard_rows.sum { |row| row[:count] }
 
     # Les mêmes jouets en graphiques : par catégorie, par personne qui jette, par responsable de la caisse.
     carol = create_user(email: "carol@example.com")

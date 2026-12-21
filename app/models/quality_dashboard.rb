@@ -161,11 +161,16 @@ class QualityDashboard
   def matrix_max_rate = matrix_rows.flat_map { |row| row[:rates].values_at(*matrix_causes.map(&:key)).compact }.max.to_f
 
   # ── TRI ─────────────────────────────────────────────────────────────────
+  # Un jouet jeté à la sortie de la caisse puis remis en valorisation n'est plus un jouet jeté :
+  # ses raisons d'écarter sont ignorées partout (TRI, raisons, jouets jetés, jouets valorisés).
+  # Avant le 21/12/2026 la carte des raisons le comptait encore, la carte « Jouets jetés » non
+  # (164 contre 163 en décembre, J10320).
   def toys_out
     @toys_out ||= Toy.not_draft.where(created_at: range)
                      .pluck(:id, :box_id, :status, :discard_causes, :operator_id, :created_at, :category_id)
                      .map do |id, box_id, status, causes, operator_id, created_at, category_id|
-                       { id: id, box_id: box_id, status: status, causes: causes, operator_id: operator_id, created_at: created_at,
+                       { id: id, box_id: box_id, status: status, causes: LOST_STATUSES.include?(status) ? causes : [],
+                         operator_id: operator_id, created_at: created_at,
                          category_id: category_id }
                      end
   end
@@ -323,7 +328,9 @@ class QualityDashboard
 
   # Écarté à l'entrée : une raison d'écarter est enregistrée ou, avant le
   # 16/11/2026 (pas encore de raisons), le journal dit « a jeté directement ».
-  def discarded_at_entry?(toy) = toy[:causes].any? || legacy_discard_ids.include?(toy[:id])
+  def discarded_at_entry?(toy)
+    toy[:causes].any? || (LOST_STATUSES.include?(toy[:status]) && legacy_discard_ids.include?(toy[:id]))
+  end
 
   def legacy_discard_ids
     @legacy_discard_ids ||= Action.where(actionable_type: "Toy", actionable_id: toys_out.map { |toy| toy[:id] })
@@ -384,7 +391,7 @@ class QualityDashboard
     toys = toys.select { |toy| toy[:operator_id].to_s == operator_id.to_s } if operator_id.present?
     build_chart(
       title: ["Jouets valorisés par catégorie", (short_name(operator_id) if operator_id.present?)].compact.join(" · "),
-      sub: "Jouets sortis des caisses et valorisés sur la période (écartés à l'entrée et brouillons non comptés).",
+      sub: "Jouets sortis des caisses et valorisés sur la période (jetés à la sortie de la caisse et brouillons non comptés).",
       unit: "jouet", catalog: [Series.new("valued", "Valorisés")],
       items: toys.map { |toy| [toy[:category_id], ["valued"]] }
     )
@@ -491,21 +498,17 @@ class QualityDashboard
   end
 
   def tri_detail(filter)
-    toys = Toy.where(created_at: range).where.not(discard_causes: []).includes(:operator, :box)
-    title = "Jouets écartés à l'entrée de la VALO"
-    if filter[:lost].present? # famille « avant valorisation » : sans ceux remis en valorisation depuis
-      toys = toys.where(status: LOST_STATUSES)
-      title = "Jouets jetés à la sortie de la caisse"
-    end
+    toys = Toy.where(created_at: range, status: LOST_STATUSES).where.not(discard_causes: []).includes(:operator, :box)
+    title = "Jouets jetés à la sortie de la caisse"
     if (cause = QualityCause.discard(filter[:cause].to_s))
       toys = toys.where("? = ANY(discard_causes)", cause.key)
-      title = "Jetés à l'entrée · #{cause.label}"
+      title = "Jetés à la sortie de la caisse · #{cause.label}"
     end
     list = toys.order(created_at: :desc).limit(200).to_a
     if filter[:sorter_id].present?
       creators = box_creators(list.map(&:box_id).uniq)
       list = list.select { |toy| creators[toy.box_id].to_s == filter[:sorter_id].to_s && toy.discard_causes.intersect?(QualityCause::TRI_KEYS) }
-      title = "Jetés à l'entrée · caisses de #{short_name(filter[:sorter_id])}"
+      title = "Jetés à la sortie de la caisse · caisses de #{short_name(filter[:sorter_id])}"
     end
     [title, list]
   end
