@@ -26,9 +26,18 @@ class Box < ApplicationRecord
   # Catégorie donnée par défaut à un jouet créé depuis cette caisse : celle de la
   # caisse, sauf pour une caisse mélangée (« Grosses pièces ») ou d'une catégorie
   # retirée (« Lego & Playmobil ») : chaque jouet a sa propre catégorie, à choisir
-  # par l'opérateur.
+  # par l'opérateur. Même chose pour une caisse de construction remplie avant le
+  # découpage en cinq catégories (`CONSTRUCTION_SPLIT_AT`) : elle peut mélanger
+  # Playmobil, LEGO, Duplo, Mega Bloks et autres jeux de construction (Cyrille,
+  # 21/12/2026 — 29 caisses en cours ce jour-là ; la règle s'éteint quand elles sont vides).
+  CONSTRUCTION_SPLIT_AT = Time.zone.local(2026, 12, 22)
+
   def toy_category
-    category unless category&.mixed? || category&.retired?
+    category unless category&.mixed? || category&.retired? || before_construction_split?
+  end
+
+  def before_construction_split?
+    created_at.present? && created_at < CONSTRUCTION_SPLIT_AT && Category.family_key(category&.name) == "construction"
   end
 
   private
