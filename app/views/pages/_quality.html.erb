@@ -430,12 +430,12 @@
       <p class="quality-empty mb-0">Aucun jouet jeté sur la période.</p>
     <% else %>
       <div class="quality-lost-grid">
-        <%= link_to detail.(scope: "tri", lost: 1), class: "quality-lost-tile", data: frame do %>
+        <%= link_to detail.(scope: "chart", chart: "lost_before"), class: "quality-lost-tile", data: frame do %>
           <span class="quality-lost-value"><span class="quality-legend-swatch quality-lost-before" aria-hidden="true"></span><%= before %></span>
           <span class="quality-lost-label">jetés à la sortie de la caisse</span>
           <small>avant valorisation<% if before.positive? %> · <%= q.lost_destinations(q.lost_before.map { |toy| toy[:status] }) %><% end %></small>
         <% end %>
-        <%= link_to detail.(scope: "lost_after"), class: "quality-lost-tile", data: frame do %>
+        <%= link_to detail.(scope: "chart", chart: "lost_after"), class: "quality-lost-tile", data: frame do %>
           <span class="quality-lost-value"><span class="quality-legend-swatch quality-lost-after" aria-hidden="true"></span><%= after %></span>
           <span class="quality-lost-label">jetés après valorisation</span>
           <small>contrôle qualité, arbitrage, corbeille<% if after.positive? %> · <%= q.lost_destinations(q.lost_after.map { |row| row[:toy].status }) %><% end %></small>

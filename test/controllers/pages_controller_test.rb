@@ -87,6 +87,10 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "activity", operator_id: User.first.id)
     assert_response :success
+    get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "lost_before")
+    assert_select "turbo-frame#quality-detail .quality-chart--sub", count: 3
+    get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "lost_after")
+    assert_select "turbo-frame#quality-detail .quality-chart--sub", count: 3
     get dashboard_quality_detail_path(period: "today", scope: "lost_after")
     assert_response :success
     get dashboard_quality_detail_path(period: "today", scope: "tri", lost: 1)

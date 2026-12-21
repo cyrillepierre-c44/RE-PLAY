@@ -27,6 +27,9 @@ class QualityDashboard
   # Les causes suivantes du catalogue sont regroupées dans un segment gris.
   CHART_COLORS = 8
   Series = Struct.new(:key, :label, :slot)
+  # Raisons d'écarter, dans l'ordre des couleurs du graphique : les plus fréquentes d'abord
+  # (relevé du 21/12/2026), pour qu'elles aient chacune leur couleur ; les autres sont regroupées.
+  DISCARD_CHART_ORDER = %w[incomplet trop_abime puzzle sale dangereux electronique en_panne hors_perimetre].freeze
 
   attr_reader :range, :setting
 
@@ -254,10 +257,11 @@ class QualityDashboard
         next unless LOST_STATUSES.include?(toy.status) && toy.discard_causes.empty?
 
         how = LOST_ROUNDS.fetch(check.round, "Contrôle qualité")
-        rows[toy.id] = { toy: toy, at: check.created_at, how: how, causes: check.cause_labels, comment: check.cq_comment }
+        rows[toy.id] = { toy: toy, at: check.created_at, how: how, causes: check.cause_labels, comment: check.cq_comment,
+                         by_id: check.checker_id }
       end
-      trashed_after_valo(rows.keys).each do |toy, at|
-        rows[toy.id] = { toy: toy, at: at, how: "Corbeille", causes: [], comment: nil }
+      trashed_after_valo(rows.keys).each do |toy, (at, user_id)|
+        rows[toy.id] = { toy: toy, at: at, how: "Corbeille", causes: [], comment: nil, by_id: user_id }
       end
       rows.values.sort_by { |row| row[:at] }.reverse
     end
@@ -283,6 +287,25 @@ class QualityDashboard
     when "tri" then tri_chart
     when "activity" then activity_chart(operator_id)
     else valo_chart
+    end
+  end
+
+  # Plusieurs graphiques dans la même fenêtre : { title:, charts: [...], list: (paramètres de la liste des jouets) }.
+  # Jouets jetés (clic sur une tuile de la carte « Jouets jetés ») : les mêmes jouets vus sous trois angles.
+  # - à la sortie de la caisse : par catégorie, par personne qui jette, par responsable de la caisse.
+  #   Deux lectures à ne pas confondre : beaucoup de jetés dans les caisses d'une personne → elle trie
+  #   mal ; une personne qui jette beaucoup plus que les autres → elle jette trop, et ses jetés pèsent
+  #   à tort sur ceux qui ont rempli les caisses.
+  # - après valorisation : par valoriste, par personne qui a jeté (contrôleur), par responsable de la caisse.
+  def chart_group(kind, operator_id: nil)
+    case kind.to_s
+    when "lost_before"
+      { title: "Jouets jetés à la sortie de la caisse", charts: lost_before_charts, list: { scope: "tri", lost: 1 } }
+    when "lost_after"
+      { title: "Jouets jetés après valorisation", charts: lost_after_charts, list: { scope: "lost_after" } }
+    else
+      chart = category_chart(kind, operator_id: operator_id)
+      { title: chart[:title], charts: [chart], list: nil }
     end
   end
 
@@ -319,7 +342,7 @@ class QualityDashboard
   # comptés (rebut du contrôle qualité) et hors jouets écartés à l'entrée : [[jouet, date], …].
   def trashed_after_valo(known_ids)
     trashed = Action.where(actionable_type: "Toy", created_at: range).where("content LIKE ?", "%a supprimé le jouet%")
-                    .order(:created_at).pluck(:actionable_id, :created_at).to_h
+                    .order(:created_at).pluck(:actionable_id, :created_at, :user_id).to_h { |id, at, user_id| [id, [at, user_id]] }
     ids = trashed.keys - known_ids
     direct = Action.where(actionable_type: "Toy", actionable_id: ids).where("content LIKE ?", "%a jeté directement le jouet%")
                    .pluck(:actionable_id)
@@ -367,27 +390,82 @@ class QualityDashboard
     )
   end
 
-  # items : [[category_id, [clés de cause]], …], un élément par jouet. bases : { category_id => jouets examinés }.
+  def discard_catalog
+    ordered = DISCARD_CHART_ORDER.map { |key| QualityCause.discard(key) } +
+              QualityCause::DISCARD.reject { |cause| DISCARD_CHART_ORDER.include?(cause.key) }
+    ordered.map { |cause| Series.new(cause.key, cause.tri ? "#{cause.label} · TRI" : cause.label) } +
+      [Series.new(QualityCause::UNKNOWN.key, "Raison non enregistrée")]
+  end
+
+  def lost_before_charts
+    toys = lost_before
+    creators = box_creators(toys_out.map { |toy| toy[:box_id] }.uniq)
+    people = user_names(toys_out.map { |toy| toy[:operator_id] } + creators.values)
+    causes = ->(toy) { toy[:causes].presence || [QualityCause::UNKNOWN.key] }
+    common = { unit: "raison", catalog: discard_catalog, rate_label: "Jetés" }
+    [
+      build_chart(**common, title: "Par catégorie", sub: "Quelles catégories sont le plus jetées à la sortie de la caisse, et pourquoi.",
+                            base_label: "Sortis des caisses", items: toys.map { |toy| [toy[:category_id], causes.call(toy)] },
+                            bases: toys_out.map { |toy| toy[:category_id] }.tally),
+      build_chart(**common, title: "Par personne qui jette", row_label: "Personne", names: people,
+                            sub: "Qui jette, et pourquoi. Une personne qui jette beaucoup plus que les autres jette peut-être trop : " \
+                                 "ses jetés pèsent aussi sur le résultat de ceux qui ont rempli les caisses.",
+                            base_label: "Sortis par elle", items: toys.map { |toy| [toy[:operator_id], causes.call(toy)] },
+                            bases: toys_out.map { |toy| toy[:operator_id] }.tally),
+      build_chart(**common, title: "Par responsable de la caisse (TRI)", row_label: "Personne", names: people,
+                            sub: "Dans les caisses de qui les jouets ont été jetés. Seules les raisons marquées « TRI » sont des " \
+                                 "jouets que le tri aurait dû écarter.",
+                            base_label: "Sortis de ses caisses", items: toys.map { |toy| [creators[toy[:box_id]], causes.call(toy)] },
+                            bases: toys_out.map { |toy| creators[toy[:box_id]] }.tally)
+    ]
+  end
+
+  def lost_after_charts
+    rows = lost_after
+    creators = box_creators(rows.map { |row| row[:toy].box_id }.uniq)
+    people = user_names(rows.flat_map { |row| [row[:toy].operator_id, row[:by_id]] } + creators.values)
+    catalog = (LOST_ROUNDS.values + ["Corbeille"]).map { |label| Series.new(label, label) }
+    common = { unit: "jouet", catalog: catalog, row_label: "Personne", names: people }
+    [
+      build_chart(**common, title: "Par valoriste",
+                            sub: "Qui avait valorisé les jouets jetés ensuite : du temps de valorisation dépensé pour rien.",
+                            items: rows.map { |row| [row[:toy].operator_id, [row[:how]]] }),
+      build_chart(**common, title: "Par personne qui a jeté",
+                            sub: "Qui a décidé de jeter : au contrôle qualité, à l'arbitrage, ou par la corbeille.",
+                            items: rows.map { |row| [row[:by_id], [row[:how]]] }),
+      build_chart(**common, title: "Par responsable de la caisse (TRI)", sub: "De quelles caisses venaient ces jouets.",
+                            items: rows.map { |row| [creators[row[:toy].box_id], [row[:how]]] })
+    ]
+  end
+
+  def user_names(ids)
+    User.where(id: ids.uniq.compact).pluck(:id, :email).to_h { |id, email| [id, email.split("@").first] }
+  end
+
+  # items : [[clé de ligne, [clés de cause]], …], un élément par jouet. bases : { clé de ligne => jouets examinés }.
+  # Ligne = catégorie de jouet par défaut, ou une personne (names : { id => nom }).
   # La couleur d'une cause tient à sa place dans le catalogue, pas à son rang sur la période :
   # elle ne change pas d'une période à l'autre.
-  def build_chart(title:, sub:, unit:, catalog:, items:, bases: nil, base_label: nil, rate_label: nil, note: nil)
+  def build_chart(title:, sub:, unit:, catalog:, items:, bases: nil, base_label: nil, rate_label: nil, note: nil,
+                  names: nil, row_label: "Catégorie")
     extra = catalog.drop(CHART_COLORS)
     series = catalog.first(CHART_COLORS).each_with_index.map do |cause, i|
       Series.new(cause.key, cause.label, catalog.one? ? "single" : i + 1)
     end
     series << Series.new("other", extra.size == 1 ? extra.first.label : "Autres causes", "other") if extra.any?
     known = series.to_h { |serie| [serie.key, true] }
-    names = Category.where(id: items.map(&:first).uniq.compact).pluck(:id, :name).to_h
-    rows = items.group_by(&:first).map do |category_id, group|
+    unnamed = names ? "?" : "À choisir"
+    names ||= Category.where(id: items.map(&:first).uniq.compact).pluck(:id, :name).to_h
+    rows = items.group_by(&:first).map do |row_key, group|
       segments = group.flat_map(&:last).map { |key| known[key] ? key : "other" }.tally
-      base = bases && bases[category_id].to_i
-      { name: names[category_id] || "À choisir", total: segments.values.sum, toys: group.size, segments: segments,
+      base = bases && bases[row_key].to_i
+      { name: names[row_key] || unnamed, total: segments.values.sum, toys: group.size, segments: segments,
         base: base, rate: (rate(group.size, base) if base && reliable?(base)) }
     end
     rows.sort_by! { |row| [-row[:total], row[:name]] }
     used = rows.flat_map { |row| row[:segments].keys }.uniq
     { title: title, sub: sub, note: note, unit: unit, series: series.select { |serie| used.include?(serie.key) },
-      rows: rows, max: rows.map { |row| row[:total] }.max.to_i, base_label: base_label, rate_label: rate_label }
+      rows: rows, max: rows.map { |row| row[:total] }.max.to_i, base_label: base_label, rate_label: rate_label, row_label: row_label }
   end
 
   def valo_detail(filter)

@@ -848,7 +848,10 @@ $quality-series: (1: #257de0, 2: #f47230, 3: #00b894, 4: #f2a600, 5: #ee7fac, 6:
 .quality-chart {
   .quality-chart-rows { display: flex; flex-direction: column; gap: 0.55rem; margin: 0.75rem 0 1.25rem; }
   .quality-chart-row { display: grid; grid-template-columns: minmax(8rem, 15rem) 1fr; align-items: center; gap: 0.75rem; }
-  .quality-chart-name { font-size: 0.85rem; font-weight: 700; color: $navy; text-align: right; line-height: 1.2; }
+  .quality-chart-name { font-size: 0.85rem; font-weight: 700; color: $navy; text-align: right; line-height: 1.2;
+    small { display: block; font-size: 0.72rem; font-weight: 700; color: $quality-ink; } }
+  .quality-chart-title { font-family: $headers-font; font-size: 1.05rem; color: $navy; margin: 0 0 0.15rem; }
+  &.quality-chart--sub { border-top: 1px solid #EEF0F3; padding-top: 1rem; margin-top: 1rem; }
   .quality-chart-track { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
   .quality-chart-bar { display: flex; gap: 2px; height: 22px; min-width: 6px; }
   .quality-chart-seg {
