@@ -29,10 +29,10 @@ namespace :procedures do
     ActiveRecord::Base.connection.execute("ALTER SEQUENCE boxes_id_seq RESTART WITH 710")
 
     { "Poupons, Barbies, Bratz, têtes à coiffer, accessoires" => "fa-child-dress", "Véhicules, circuits, garages" => "fa-car",
-      "Lego & Playmobil" => "fa-cubes", "Livres 0 - 6 ans" => "fa-book", "Jeux de société 0 à 6 ans" => "fa-dice",
+      "Playmobil" => "fa-cubes", "Petites briques LEGO" => "fa-cubes", "Briques : Duplo" => "fa-cubes", "Livres 0 - 6 ans" => "fa-book", "Jeux de société 0 à 6 ans" => "fa-dice",
       "Jeux de société 7 à 11 ans" => "fa-dice-five", "Puzzle et loisirs créatifs" => "fa-puzzle-piece",
       "Peluches et doudous" => "fa-hippo", "Jeux d'extérieur" => "fa-futbol", "Jouet premier âge" => "fa-baby",
-      "Jeux de construction" => "fa-hammer", "Figurines et mini monde" => "fa-chess-pawn", "Imitation" => "fa-masks-theater" }
+      "Autres jeux de construction" => "fa-hammer", "Figurines et mini monde" => "fa-chess-pawn", "Imitation" => "fa-masks-theater" }
       .each { |name, icon| Category.create!(name: name, icon: icon) }
     Category.create!(name: "Grosses pièces", icon: "fa-dolly", mixed: true)
     Category.fill_provisional_gammes!
@@ -73,7 +73,7 @@ namespace :procedures do
     mixed_box = box.call(cat.call("Jeux de société 0"), sorters[1], days_ago.call(7))
     main_box.update_columns(nb_toys: 20)
     # caisse en cours de création par le TRI (étape « étiqueter »)
-    draft_box = Box.create!(category: cat.call("Jeux de construction"), status: "draft")
+    draft_box = Box.create!(category: cat.call("Autres jeux de construction"), status: "draft")
     Action.create!(user: sorters[0], actionable: draft_box, content: "#{sorters[0].email} a créé la caisse C#{draft_box.id}")
     featured = {}
 
@@ -109,9 +109,9 @@ namespace :procedures do
       toy.call(box: main_box, category: cat.call("Peluches"), operator: camille, status: "draft", created_at: now - 20.minutes)
 
     # quelques autres jouets visibles : en attente, prêts, vrac, don, refusés chez les collègues
-    { "pompier" => [nadia, "Véhicules", "pending", 6], "briques" => [karim, "Jeux de construction", "pending", 12],
+    { "pompier" => [nadia, "Véhicules", "pending", 6], "briques" => [karim, "Autres jeux de construction", "pending", 12],
       "poupon" => [camille, "Poupons", "market", 8], "coffret-lecture" => [nadia, "Livres 0", "market", 5],
-      "premieres-phrases" => [karim, "Jeux de société 0", "market", 7], "construction" => [lucas, "Jeux de construction", "vrac", nil] }
+      "premieres-phrases" => [karim, "Jeux de société 0", "market", 7], "construction" => [lucas, "Autres jeux de construction", "vrac", nil] }
       .each do |photo, (operator, category, status, price)|
       record = toy.call(box: [main_box, mixed_box].sample(random: rng), category: cat.call(category), operator: operator,
                         status: status, price: price, photo: photo, created_at: days_ago.call(rng.rand(1..4)),

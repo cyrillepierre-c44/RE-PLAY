@@ -1,9 +1,10 @@
 <% content_for :title, "Procédure tableau de bord · RE-PLAY" %>
 <% setting = QualitySetting.current %>
+<% hhmm = ->(t) { setting.public_send("#{t}_time").sub(":", " h ") } %>
 
 <div class="container py-4 procedure-page">
   <%= render "pages/procedures/header", title: "Tableau de bord qualité", icon: "fa-chart-bar",
-        intro: "Comment lire les indicateurs du TRI et de la VALO, aller du chiffre au jouet, et régler les objectifs. Page réservée aux administrateurs." %>
+        intro: "Comment lire les indicateurs du TRI et de la VALO, aller du chiffre au jouet, suivre les jouets jetés et la saturation, et régler les objectifs. Page réservée aux administrateurs." %>
 
   <section class="procedure-step">
     <span class="procedure-num">1</span>
@@ -138,7 +139,98 @@
   <section class="procedure-step">
     <span class="procedure-num">7</span>
     <div>
-      <h2>Régler les objectifs</h2>
+      <h2>Les graphiques par catégorie</h2>
+      <figure class="procedure-shot procedure-shot--wide">
+        <%= image_tag "procedures/tb-categorie.jpg", alt: "Fenêtre ouverte depuis la zone rouge de la carte VALO : une barre par catégorie de jouet, découpée par cause de refus, puis le tableau des chiffres", loading: "lazy" %>
+        <figcaption>Après un clic sur la zone rouge de la carte VALO</figcaption>
+      </figure>
+      <p>Trois endroits ouvrent un graphique <strong>par catégorie de jouet</strong> :</p>
+      <ul class="procedure-list">
+        <li><strong>La zone rouge de la carte VALO</strong> : les jouets refusés au contrôle, une barre par catégorie, découpée par cause de refus.</li>
+        <li><strong>La zone rouge de la carte TRI</strong> : les jouets jetés à la sortie de la caisse pour une raison que le TRI devait voir, par catégorie.</li>
+        <li><strong>La barre bleue d'une personne</strong>, dans « Jouets valorisés par personne » : ses jouets, catégorie par catégorie.</li>
+      </ul>
+      <p>Les catégories vont de la plus chargée à la moins chargée. Sous le graphique, le tableau donne les chiffres exacts : jouets refusés sur jouets contrôlés, et le pourcentage à partir de <%= setting.min_sample %> jouets.</p>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Une barre compte des <strong>problèmes</strong>, pas des jouets : un jouet refusé pour deux causes apparaît dans deux couleurs. Une cause garde toujours la même couleur ; au-delà de huit, les suivantes sont regroupées en gris.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">8</span>
+    <div>
+      <h2>Jouets jetés : avant ou après la valorisation</h2>
+      <figure class="procedure-shot procedure-shot--wide">
+        <%= image_tag "procedures/tb-jetes.jpg", alt: "Carte « Jouets jetés » : deux tuiles, jetés à la sortie de la caisse et jetés après valorisation, puis la barre de proportion", loading: "lazy" %>
+      </figure>
+      <div class="table-responsive">
+        <table class="procedure-table">
+          <thead><tr><th scope="col">Famille</th><th scope="col">Ce qu'elle compte</th><th scope="col">Date retenue</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Jetés à la sortie de la caisse</th><td>Les jouets écartés par « jeter directement », avant toute valorisation.</td><td>Le jour où le jouet sort de la caisse.</td></tr>
+            <tr><th scope="row">Jetés après valorisation</th><td>Les jouets valorisés puis jetés : au contrôle qualité, à l'arbitrage, ou mis à la corbeille par un administrateur.</td><td>Le jour où le jouet est jeté.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Rebut, vrac et don sont comptés ensemble. Un jouet remis en valorisation depuis n'est plus compté. La phrase sous la barre donne la part jetée après valorisation : c'est du temps de valorisation dépensé pour rien.</p>
+      <figure class="procedure-shot procedure-shot--wide">
+        <%= image_tag "procedures/tb-jetes-detail.jpg", alt: "Fenêtre des jouets jetés à la sortie de la caisse : le premier des trois graphiques, par catégorie, avec ses barres découpées par raison et le tableau des chiffres", loading: "lazy" %>
+        <figcaption>Après un clic sur « jetés à la sortie de la caisse » : le premier des trois graphiques</figcaption>
+      </figure>
+      <p>Chaque tuile ouvre <strong>trois graphiques</strong>, et un lien « Voir la liste des jouets ».</p>
+      <div class="table-responsive">
+        <table class="procedure-table">
+          <thead><tr><th scope="col">Tuile</th><th scope="col">Les trois graphiques</th><th scope="col">Couleurs des barres</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">À la sortie de la caisse</th><td>Par catégorie, par personne qui jette, par responsable de la caisse.</td><td>La raison d'écarter. Celles que le TRI doit vérifier sont marquées « · TRI ».</td></tr>
+            <tr><th scope="row">Après valorisation</th><td>Par valoriste, par personne qui a jeté, par responsable de la caisse.</td><td>Le moment : 1<sup>er</sup> tour, 2<sup>e</sup> tour, arbitrage, corbeille.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Sous chaque nom, « 9 sur 61 · 15 % » donne les jouets jetés sur les jouets sortis. Deux lectures :</p>
+      <ul class="procedure-list">
+        <li><strong>Beaucoup de jouets jetés dans les caisses d'une même personne</strong> : son tri est à revoir.</li>
+        <li><strong>Une personne qui jette bien plus que les autres</strong> : elle jette peut-être trop, et ses jouets jetés pèsent à tort sur le Bon du 1<sup>er</sup> coup de ceux qui ont rempli les caisses.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">9</span>
+    <div>
+      <h2>La saturation par personne</h2>
+      <figure class="procedure-shot procedure-shot--wide">
+        <%= image_tag "procedures/tb-saturation.jpg", alt: "Carte « Saturation par personne » : pour chacun la saturation avec le trait de la cible, l'écart à la cible et à l'atelier, le temps produit et le temps payé", loading: "lazy" %>
+      </figure>
+      <p>La saturation compare le travail produit au temps payé. La cible est de <strong><%= setting.target_saturation %> %</strong> : en vert à la cible ou au-dessus, en rouge en dessous.</p>
+      <div class="table-responsive">
+        <table class="procedure-table">
+          <tbody>
+            <tr><th scope="row">Temps produit</th><td>Pour chaque jouet valorisé, le <strong>temps de gamme</strong> de sa catégorie. Une reprise de jouet refusé compte <%= setting.rework_percent %> % de ce temps ; un jouet jeté à la sortie de la caisse compte <%= setting.discard_minutes %> minutes.</td></tr>
+            <tr><th scope="row">Temps payé</th><td>Les demi-journées où la personne a fait au moins une action dans RE-PLAY : <%= hhmm.(:am_start) %> – <%= hhmm.(:am_end) %> et <%= hhmm.(:pm_start) %> – <%= hhmm.(:pm_end) %>, comptées depuis l'heure de début quelle que soit l'heure de connexion, moins <%= setting.break_minutes %> minutes de pause par demi-journée. Un enregistrement fait après l'heure de fin (jusqu'à <%= hhmm.(:am_cutoff) %> et <%= hhmm.(:pm_cutoff) %>) prolonge d'autant.</td></tr>
+            <tr><th scope="row">Saturation</th><td>Temps produit divisé par temps payé.</td></tr>
+            <tr><th scope="row">Écart à la cible, écart à l'atelier</th><td>En points : « −16 pts » veut dire 16 points sous la cible. L'écart à l'atelier dit si la personne fait mieux ou moins bien que l'ensemble.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="procedure-shot procedure-shot--wide">
+        <%= image_tag "procedures/tb-saturation-jour.jpg", alt: "Fenêtre d'une personne : un bâton par jour découpé par famille de catégories, la ligne de cible, puis ses catégories fortes et faibles", loading: "lazy" %>
+        <figcaption>Après un clic sur la barre d'une personne</figcaption>
+      </figure>
+      <p>Touchez la barre d'une personne pour voir sa saturation <strong>jour après jour</strong> :</p>
+      <ul class="procedure-list">
+        <li><strong>Un bâton par jour</strong>, avec la ligne de cible. Les couleurs donnent la part de chaque famille de catégories ; les reprises ont leur couleur, les jouets jetés sont hachurés.</li>
+        <li><strong>Catégories fortes et faibles</strong> : sa saturation les jours où une famille représente plus de la moitié de son temps produit, face à celle de l'atelier ces jours-là.</li>
+        <li><strong>Les chiffres jour par jour</strong>, en dessous.</li>
+      </ul>
+      <p>On y voit si la saturation est basse tous les jours, ou seulement quand une famille de catégories domine.</p>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Une demi-journée passée à un autre poste (tri, contrôle qualité) compte dans le temps payé sans rien produire : la saturation de la personne baisse à tort. Regardez son graphique avant de conclure.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">10</span>
+    <div>
+      <h2>Régler les objectifs et la productivité</h2>
       <figure class="procedure-shot procedure-shot--wide">
         <%= image_tag "procedures/tb-objectifs.jpg", alt: "Bloc « Régler les objectifs » déplié : les champs à régler et le bouton de validation", loading: "lazy" %>
       </figure>
@@ -156,11 +248,29 @@
         </table>
       </div>
       <p>Le changement s'applique tout de suite, y compris aux périodes passées. Tous les administrateurs peuvent modifier ces réglages.</p>
+      <figure class="procedure-shot procedure-shot--wide">
+        <%= image_tag "procedures/tb-productivite.jpg", alt: "Bloc « Régler la productivité » déplié : cible, pause, part d'une reprise, horaires et temps de gamme par catégorie", loading: "lazy" %>
+      </figure>
+      <p>Juste en dessous, <strong>« Régler la productivité »</strong> règle le calcul de la saturation :</p>
+      <div class="table-responsive">
+        <table class="procedure-table">
+          <thead><tr><th scope="col">Réglage</th><th scope="col">Valeur actuelle</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Cible de saturation</th><td><%= setting.target_saturation %> %</td><td>Déplace le trait de la cible et la limite entre vert et rouge.</td></tr>
+            <tr><th scope="row">Pause par demi-journée</th><td><%= setting.break_minutes %> minutes</td><td>Retirée du temps payé de chaque demi-journée.</td></tr>
+            <tr><th scope="row">Reprise d'un jouet refusé</th><td><%= setting.rework_percent %> %</td><td>Part du temps de gamme comptée pour une reprise.</td></tr>
+            <tr><th scope="row">Jouet jeté à la sortie de la caisse</th><td><%= setting.discard_minutes %> minutes</td><td>Temps compté pour chaque jouet jeté directement.</td></tr>
+            <tr><th scope="row">Horaires</th><td><%= hhmm.(:am_start) %> – <%= hhmm.(:am_end) %>, <%= hhmm.(:pm_start) %> – <%= hhmm.(:pm_end) %></td><td>Début et fin de chaque demi-journée, et l'heure limite jusqu'à laquelle un enregistrement tardif est compté.</td></tr>
+            <tr><th scope="row">Temps de gamme</th><td>Un par catégorie</td><td>Le temps normal pour valoriser un jouet de la catégorie, en minutes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Les temps de gamme sont pour l'instant <strong>provisoires</strong> : ils seront remplacés par des temps chronométrés sur une dizaine de jouets par catégorie. D'ici là, la saturation sert à comparer les personnes entre elles, pas à juger un niveau.</p>
     </div>
   </section>
 
   <section class="procedure-step">
-    <span class="procedure-num">8</span>
+    <span class="procedure-num">11</span>
     <div>
       <h2>Imprimer en PDF</h2>
       <p>Choisissez la période, puis touchez <span class="procedure-pill procedure-pill--coral-outline">Imprimer en PDF</span>. Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ». Les boutons, les réglages et la navigation n'apparaissent pas sur le document.</p>
@@ -169,13 +279,15 @@
   </section>
 
   <section class="procedure-step">
-    <span class="procedure-num">9</span>
+    <span class="procedure-num">12</span>
     <div>
       <h2>Les limites à connaître</h2>
       <ul class="procedure-list">
         <li>Avant la mise en service du suivi qualité, les décisions ont été reconstruites à partir du journal. Les causes de cette période sont approximatives et les délais de retraitement n'existent pas.</li>
         <li>Le Bon du 1<sup>er</sup> coup du TRI n'est fiable que depuis la mise en service : avant, les raisons des jets n'étaient pas enregistrées.</li>
         <li>Les jours fériés sont comptés comme des jours ouvrés.</li>
+        <li>La saturation ne connaît pas le poste occupé : le temps passé au tri ou au contrôle qualité compte comme du temps payé sans production.</li>
+        <li>Les catégories de construction ont changé le 21/12/2026 (Playmobil, Petites briques LEGO, Briques : Duplo, Briques : Mega Bloks, Abrick, Autres jeux de construction) : pour ces catégories, les chiffres d'avant et d'après ne se comparent pas.</li>
       </ul>
     </div>
   </section>
