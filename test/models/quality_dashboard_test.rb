@@ -200,6 +200,24 @@ class QualityDashboardTest < ActiveSupport::TestCase
     assert_equal 2, rows.size
     _, before = q.detail(scope: "tri", lost: "1")
     assert_equal 3, before.size
+
+    # Les mêmes jouets en graphiques : par catégorie, par personne qui jette, par responsable de la caisse.
+    carol = create_user(email: "carol@example.com")
+    touch(box, carol, content: "a créé la caisse") # carol a rempli la caisse : c'est elle le TRI
+    group = QualityDashboard.new(@range).chart_group("lost_before")
+    assert_equal ["Par catégorie", "Par personne qui jette", "Par responsable de la caisse (TRI)"], group[:charts].map { |c| c[:title] }
+    assert_equal({ scope: "tri", lost: 1 }, group[:list])
+    by_discarder, by_sorter = group[:charts][1], group[:charts][2]
+    assert_equal [["alice", 3, 4]], by_discarder[:rows].map { |row| row.values_at(:name, :toys, :base) } # 3 jetés sur 4 sortis par elle
+    assert_equal({ "trop_abime" => 2, "incomplet" => 1 }, by_discarder[:rows].first[:segments])
+    assert_equal ["Incomplet", "Trop abîmé · TRI"], by_discarder[:series].map(&:label)
+    assert_equal [["carol", 3, 5]], by_sorter[:rows].map { |row| row.values_at(:name, :toys, :base) } # 5 jouets sortis de sa caisse
+
+    after = QualityDashboard.new(@range).chart_group("lost_after")
+    assert_equal ["Par valoriste", "Par personne qui a jeté", "Par responsable de la caisse (TRI)"], after[:charts].map { |c| c[:title] }
+    assert_equal [["bob", 2]], after[:charts][0][:rows].map { |row| row.values_at(:name, :total) }
+    assert_equal [[@admin.email.split("@").first, 2]], after[:charts][1][:rows].map { |row| row.values_at(:name, :total) }
+    assert_equal({ "Contrôle qualité, 1er tour" => 1, "Corbeille" => 1 }, after[:charts][1][:rows].first[:segments])
   end
 
   test "sans données, rien ne casse" do

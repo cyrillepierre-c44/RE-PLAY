@@ -144,8 +144,8 @@ class PagesController < ApplicationController
     @period = params[:period].presence || "prev_day"
     @quality = QualityDashboard.new(period_range)
     if params[:scope] == "chart" # graphique par catégorie (zone rouge d'une carte, barre d'une personne)
-      @chart = @quality.category_chart(params[:chart], operator_id: params[:operator_id])
-      @title = @chart[:title]
+      @charts = @quality.chart_group(params[:chart], operator_id: params[:operator_id])
+      @title = @charts[:title]
       @rows = []
     else
       @title, @rows = @quality.detail(params.permit(:scope, :cause, :operator_id, :sorter_id, :week, :lost))

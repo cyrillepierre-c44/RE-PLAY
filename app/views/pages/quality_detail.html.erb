@@ -3,8 +3,23 @@
 <% fmt = ->(time) { time.in_time_zone(WorkingDays::ZONE).strftime("%d/%m") } %>
 <turbo-frame id="quality-detail">
   <%= render "shared/print_header", title: @title, subtitle: "Tableau de bord qualité · #{period_label}" %>
-  <% if @chart %>
-    <%= render "pages/category_chart", chart: @chart %>
+  <% if @charts %>
+    <%# Un ou plusieurs graphiques (QualityDashboard#chart_group), puis le lien vers la liste des jouets. %>
+    <% several = @charts[:charts].size > 1 %>
+    <% if several %>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 quality-chart-group-head">
+        <h3 class="quality-h3 mb-0"><i class="fa-solid fa-chart-bar me-2 text-coral" aria-hidden="true"></i><%= @charts[:title] %></h3>
+        <% if @charts[:list] %>
+          <%= link_to dashboard_quality_detail_path({ period: @period, start_date: params[:start_date], end_date: params[:end_date] }.compact_blank.merge(@charts[:list])),
+                      class: "quality-chart-link" do %>
+            <i class="fa-solid fa-list me-1" aria-hidden="true"></i>Voir la liste des jouets
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+    <% @charts[:charts].each do |chart| %>
+      <%= render "pages/category_chart", chart: chart, sub_chart: several %>
+    <% end %>
   <% else %>
   <div class="quality-detail">
     <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
