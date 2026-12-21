@@ -17,6 +17,9 @@
           Jouets jetés
         <% elsif params[:filter] == "review" %>
           Contrôle qualité refusé : à reprendre en premier
+          <% if @blocking_count.to_i.positive? %>
+            <span class="rework-first-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> Pas de nouveau jouet avant d'avoir repris <%= @blocking_count == 1 ? "ce jouet" : "ces #{@blocking_count} jouets" %>.</span>
+          <% end %>
         <% elsif params[:filter] == "arbitrage" %>
           Refusés deux fois : destination à décider
         <% elsif params[:filter] == "vrac" %>

@@ -62,6 +62,12 @@ class Toy < ApplicationRecord
 
   def holder = assignee || operator
 
+  # « Les NC avant tout » : les jouets « CQ refusé » que cette personne doit reprendre
+  # avant de sortir un nouveau jouet d'une caisse (cf. QualityCheck#blocking?).
+  def self.blocking_rework_for(user)
+    review.held_by(user).includes(:quality_checks).select { |toy| toy.open_check&.blocking? }
+  end
+
   # Non-conformité en cours : le dernier refus du CQ, tant que le jouet est
   # « CQ refusé » ou « à arbitrer ».
   def open_check
