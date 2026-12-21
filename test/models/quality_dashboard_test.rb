@@ -148,6 +148,37 @@ class QualityDashboardTest < ActiveSupport::TestCase
     assert_equal 40.0, QualityDashboard.new(@range).matrix_max_rate
   end
 
+  test "graphiques par catégorie : barres découpées par cause, de la catégorie la plus chargée à la moins chargée" do
+    puzzles = Category.create!(name: "Puzzles")
+    livres = Category.create!(name: "Livres")
+    in_category = lambda do |category, operator, decision, causes = []|
+      toy = check(operator, decision, causes: causes, comment: ("Refus" if decision == "review"))
+      toy.update_columns(category_id: category.id)
+    end
+    in_category.(puzzles, @alice, "review", %w[completude nettoyage])
+    in_category.(puzzles, @bob, "review", %w[completude])
+    in_category.(puzzles, @alice, "market")
+    in_category.(livres, @alice, "review", %w[langue]) # 9e cause du catalogue : regroupée dans « Autres causes »
+    3.times { in_category.(livres, @bob, "market") }
+
+    chart = QualityDashboard.new(@range).category_chart("valo")
+    assert_equal %w[Puzzles Livres], chart[:rows].map { |row| row[:name] }
+    top = chart[:rows].first
+    assert_equal [3, 2, 3], [top[:total], top[:toys], top[:base]] # 3 problèmes, 2 jouets refusés sur 3 contrôlés
+    assert_equal({ "completude" => 2, "nettoyage" => 1 }, top[:segments])
+    assert_equal({ "other" => 1 }, chart[:rows].last[:segments])
+    assert_equal [["completude", 1], ["nettoyage", 3], ["other", "other"]], chart[:series].map { |serie| [serie.key, serie.slot] }
+    assert_nil top[:rate] # moins de min_sample jouets : pas de pourcentage
+
+    QualitySetting.current.update!(min_sample: 3)
+    assert_equal 67, QualityDashboard.new(@range).category_chart("valo")[:rows].first[:rate]
+
+    activity = QualityDashboard.new(@range).category_chart("activity", operator_id: @bob.id)
+    assert_match(/bob/, activity[:title])
+    assert_equal [["Livres", 3], ["Puzzles", 1]], activity[:rows].map { |row| [row[:name], row[:total]] }
+    assert_equal 1, activity[:series].size
+  end
+
   test "sans données, rien ne casse" do
     q = QualityDashboard.new(@range)
     assert_nil q.fpy_valo

@@ -1,0 +1,74 @@
+<%# Graphique par catégorie : une barre par catégorie, découpée par cause — QualityDashboard#category_chart. %>
+<% multi = chart[:series].size > 1 %>
+<div class="quality-detail quality-chart">
+  <h3 class="quality-h3 mb-1"><i class="fa-solid fa-chart-bar me-2 text-coral" aria-hidden="true"></i><%= chart[:title] %></h3>
+  <p class="quality-sub mb-2"><%= chart[:sub] %><% if multi %> Un jouet qui a deux causes compte dans deux couleurs.<% end %></p>
+  <% if chart[:note] %>
+    <p class="quality-period-note mb-2"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i><%= chart[:note] %></p>
+  <% end %>
+
+  <% if chart[:rows].empty? %>
+    <p class="quality-empty mt-2 mb-0">Rien à afficher sur cette période.</p>
+  <% else %>
+    <% if multi %>
+      <div class="quality-legend" aria-hidden="true">
+        <% chart[:series].each do |serie| %>
+          <span><span class="quality-legend-swatch quality-series-<%= serie.slot %>"></span><%= serie.label %></span>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="quality-chart-rows" role="img"
+         aria-label="<%= chart[:title] %> : <%= chart[:rows].map { |row| "#{row[:name]} #{row[:total]}" }.join(', ') %>. Le détail est dans le tableau qui suit.">
+      <% chart[:rows].each do |row| %>
+        <div class="quality-chart-row">
+          <span class="quality-chart-name"><%= row[:name] %></span>
+          <span class="quality-chart-track">
+            <span class="quality-chart-bar" style="width: <%= (row[:total] * 100.0 / chart[:max]).round(1) %>%;">
+              <% chart[:series].each do |serie| %>
+                <% count = row[:segments][serie.key] %>
+                <% next unless count %>
+                <span class="quality-chart-seg quality-series-<%= serie.slot %>" style="flex-grow: <%= count %>;"
+                      title="<%= row[:name] %> · <%= serie.label %> : <%= count %>"><% if multi && count * 100.0 / chart[:max] >= 7 %><%= count %><% end %></span>
+              <% end %>
+            </span>
+            <span class="quality-chart-total"><%= row[:total] %></span>
+          </span>
+        </div>
+      <% end %>
+    </div>
+
+    <% if multi %>
+    <h4 class="quality-chart-h4">Les chiffres</h4>
+    <div class="table-responsive">
+      <table class="quality-table quality-table--stack quality-table--chart">
+        <thead>
+          <tr>
+            <th scope="col">Catégorie</th>
+            <% chart[:series].each do |serie| %><th scope="col" class="text-end"><%= serie.label %></th><% end %>
+            <% if multi %><th scope="col" class="text-end">Total</th><% end %>
+            <% if chart[:base_label] %><th scope="col" class="text-end"><%= chart[:rate_label] %> / <%= chart[:base_label].downcase %></th><% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% chart[:rows].each do |row| %>
+            <tr>
+              <th scope="row"><%= row[:name] %></th>
+              <% chart[:series].each do |serie| %>
+                <td class="text-end <%= 'quality-zero' unless row[:segments][serie.key] %>" data-label="<%= serie.label %>"><%= row[:segments][serie.key] || 0 %></td>
+              <% end %>
+              <% if multi %><td class="text-end fw-bold" data-label="Total"><%= row[:total] %></td><% end %>
+              <% if chart[:base_label] %>
+                <td class="text-end" data-label="<%= chart[:rate_label] %> / <%= chart[:base_label].downcase %>">
+                  <span><%= row[:toys] %> sur <%= row[:base] %><% if row[:rate] %> · <strong class="text-nowrap"><%= row[:rate] %> %</strong><% end %></span>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="quality-hint mt-2 mb-0">Total = nombre de problèmes. Le pourcentage de jouets n'est affiché qu'à partir de <%= @quality.setting.min_sample %> jouets dans la catégorie.</p>
+    <% end %>
+  <% end %>
+</div>
