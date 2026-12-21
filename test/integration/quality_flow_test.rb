@@ -442,6 +442,29 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_equal [[1, "accepted"]], @toy.quality_checks.pluck(:round, :decision)
   end
 
+  test "jouet déjà validé puis refusé : c'est un 1er refus, l'opérateur le reprend ; l'arbitrage attend un 2e refus" do
+    sign_in @admin
+    decide(@toy, "market")
+    assert @toy.reload.market?
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Sale, vu en rayon", nc_slot: 4)
+    assert @toy.reload.review?, "un jouet validé puis refusé part chez l'opérateur, pas à l'arbitrage"
+    assert_equal [[1, "accepted"], [1, "refused"]], @toy.quality_checks.order(:id).pluck(:round, :decision)
+    sign_out @admin
+
+    sign_in @operator
+    get toys_path(filter: "review")
+    assert_select ".toy-card-review-badge .toy-card-nc-slot", text: "NC 4"
+    patch toy_path(@toy), params: { toy: { operator_note: "Nettoyé", photo: photo_upload } }
+    assert @toy.reload.pending?
+    sign_out @operator
+
+    sign_in @admin
+    get verify_toy_path(@toy)
+    assert_select ".quality-round-title", text: /2e tour/
+    decide(@toy, "review", causes: %w[nettoyage], comment: "Toujours sale", nc_slot: 9)
+    assert @toy.reload.arbitrage?
+  end
+
   test "annuler un 2e refus : le jouet revient au 2e tour et le 1er refus est rouvert" do
     sign_in @admin
     decide(@toy, "review", causes: %w[nettoyage], comment: "Sale")
