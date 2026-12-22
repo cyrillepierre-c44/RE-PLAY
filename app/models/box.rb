@@ -10,6 +10,14 @@ class Box < ApplicationRecord
 
   validates :status, presence: true
   validate :tri_checks_are_known
+  validate :category_is_still_offered
+
+  # Une catégorie retirée (« Lego & Playmobil ») garde ses anciennes caisses mais n'en reçoit plus.
+  def category_is_still_offered
+    return unless category&.retired? && category_id_changed?
+
+    errors.add(:category, "n'est plus utilisée : choisissez-en une autre")
+  end
 
   # PROVISOIRE (11/12/2026) : les neuf vérifications du TRI ne sont plus exigées
   # pour enregistrer une caisse, le temps qu'un groupe de travail décide lesquelles

@@ -55,9 +55,11 @@
       <%# Catégorie — visible uniquement en edit classique %>
       <% unless params[:new] %>
         <div class="mb-2">
+          <%# Une catégorie retirée n'est proposée que si c'est déjà celle de la caisse. %>
           <%= f.association :category,
               label: false,
               prompt: "Catégorie…",
+              collection: Category.selectable.or(Category.where(id: @box.category_id_was)),
               input_html: { class: "form-select verify-select" } %>
         </div>
       <% end %>

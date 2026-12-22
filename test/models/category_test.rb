@@ -1,14 +1,20 @@
 require "test_helper"
 
 class CategoryTest < ActiveSupport::TestCase
-  test "catégorie retirée : plus proposée, ses anciens jouets restent, ses caisses ne donnent plus de catégorie" do
+  test "catégorie retirée : plus proposée, ses anciens jouets et caisses restent, ses caisses ne donnent plus de catégorie" do
     old = Category.create!(name: "Lego & Playmobil", retired: true)
     lego = Category.create!(name: "Petites briques LEGO")
     assert_not_includes Category.for_toys, old
     assert_not_includes Category.selectable, old
     assert_includes Category.selectable, mixed_category
 
-    box = create_box(category: old)
+    refused = Box.new(category: old)
+    assert_not refused.valid?
+    assert_includes refused.errors.attribute_names, :category
+
+    box = create_box(category: lego)
+    box.update_columns(category_id: old.id) # ancienne caisse restée dans la catégorie retirée
+    assert box.reload.valid?
     assert_nil box.toy_category
     toy = Toy.new(box: box, category: old)
     assert_not toy.valid?

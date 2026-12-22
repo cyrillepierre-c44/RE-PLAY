@@ -65,6 +65,31 @@ class BoxesControllerTest < ActionDispatch::IntegrationTest
     assert Box.last.pending?
   end
 
+  test "catégorie retirée : absente des listes de la caisse, sauf pour une caisse qui l'a déjà" do
+    sign_in @user
+    old = Category.create!(name: "Lego & Playmobil", retired: true)
+
+    get new_box_path
+    assert_select "select#box_category_id option", text: "Lego & Playmobil", count: 0
+    assert_select "select#box_category_id option", text: default_category.name
+
+    assert_no_difference("Box.count") do
+      post boxes_path, params: { new_flow: true, box: { category_id: old.id } }
+    end
+    assert_response :unprocessable_entity
+
+    box = create_box
+    Action.create!(user: @user, actionable: box, content: "a créé la caisse")
+    get edit_box_path(box)
+    assert_select "select#box_category_id option", text: "Lego & Playmobil", count: 0
+
+    box.update_columns(category_id: old.id) # ancienne caisse de la catégorie retirée
+    get edit_box_path(box)
+    assert_select "select#box_category_id option[selected]", text: "Lego & Playmobil"
+    patch box_path(box), params: { box: { nb_toys: 7 } }
+    assert_equal [old.id, 7], [box.reload.category_id, box.nb_toys]
+  end
+
   # ── Brouillons ──────────────────────────────────────────────────────────
 
   test "création en deux étapes : brouillon après l'étape 1, en cours après l'étape 2" do
