@@ -38,6 +38,24 @@ class QualityDashboardTest < ActiveSupport::TestCase
     assert_equal ["Incomplet"], rows.map(&:cq_comment)
   end
 
+  test "clic sur une personne : ses refus de la période et ce qu'elle a à reprendre, même refusé avant" do
+    old = check(@alice, "review", causes: %w[photo], comment: "Ancien refus")
+    old.quality_checks.sole.update_columns(created_at: 10.days.ago)
+    check(@alice, "review", causes: %w[nettoyage], comment: "Refus du jour")
+    check(@bob, "review", causes: %w[nettoyage], comment: "Refus de Bob")
+
+    title, rows = QualityDashboard.new(@range).detail(operator_id: @alice.id)
+    assert_match(/alice · refus de la période et non-conformités à reprendre/, title)
+    assert_equal ["Refus du jour", "Ancien refus"], rows.map(&:cq_comment)
+
+    # un jour sans refus pour elle : la liste montre quand même ce qui reste à reprendre
+    _, rows = QualityDashboard.new(3.days.ago..2.days.ago).detail(operator_id: @alice.id)
+    assert_equal ["Refus du jour", "Ancien refus"], rows.map(&:cq_comment)
+    # avec une cause, la liste reste celle des refus de la période
+    _, rows = QualityDashboard.new(3.days.ago..2.days.ago).detail(operator_id: @alice.id, cause: "photo")
+    assert_empty rows
+  end
+
   test "non-conformités ouvertes et en retard, délai de retraitement" do
     toy = check(@alice, "review", causes: %w[photo], comment: "Floue")
     monday = Time.find_zone("Europe/Paris").parse("2026-11-09 10:00")

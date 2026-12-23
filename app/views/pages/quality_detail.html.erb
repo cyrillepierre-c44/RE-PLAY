@@ -29,7 +29,17 @@
       <span class="quality-hint"><%= @rows.size %> ligne<%= 's' if @rows.size > 1 %></span>
     </div>
     <% if @rows.empty? %>
-      <p class="quality-empty mt-2 mb-0">Rien à afficher pour cette sélection.</p>
+      <%# Une personne sans refus ni reprise en attente : on dit ce qu'elle a eu de contrôlé, plutôt qu'une liste vide. %>
+      <% person = params[:operator_id].present? && params[:scope].blank? && params[:cause].blank? && @quality.operator_rows.find { |row| row[:id] == params[:operator_id].to_i } %>
+      <% if person %>
+        <p class="quality-empty mt-2 mb-0">
+          Aucun refus reçu sur la période et rien à reprendre en ce moment.
+          <% if person[:total].positive? %>Jouets contrôlés au 1er tour sur la période : <strong><%= person[:ok] %> validés sur <%= person[:total] %></strong>.<% end %>
+          <% if person[:reworked].positive? %>Jouets retraités sur la période : <strong><%= person[:reworked] %></strong>.<% end %>
+        </p>
+      <% else %>
+        <p class="quality-empty mt-2 mb-0">Rien à afficher pour cette sélection.</p>
+      <% end %>
     <% elsif @rows.first.is_a?(Hash) %>
       <%# Jouets jetés après valorisation : QualityDashboard#lost_after %>
       <div class="table-responsive mt-2">
