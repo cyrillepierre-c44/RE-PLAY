@@ -73,7 +73,7 @@ class Productivity
     top = [100, target, *days.map { |day| day[:saturation].to_i }].max
     { id: user_id, name: names[user_id] || "?", days: days, series: series.select { |serie| used.include?(serie.key) },
       scale: (top / 20.0).ceil * 20, total: total(days), row: rows.find { |row| row[:id] == user_id },
-      families: family_rows(days) }
+      families: family_rows(days), lines: line_rows(days) }
   end
 
   # Couleur fixe par famille (place dans Category::FAMILIES), reprises en dernier, jetés en gris.
@@ -102,6 +102,15 @@ class Productivity
     key if key && Category::FAMILIES.key?(key) && minutes > day[:produced] / 2.0
   end
 
+  # Détail du calcul d'une personne sur la période : une ligne par catégorie valorisée, puis les
+  # reprises, puis les jetés — nombre × temps unitaire = temps produit. La somme des lignes est
+  # le temps produit affiché (demandé par Cyrille le 23/12/2026 : comprendre un 202 %).
+  def line_rows(days)
+    counts = days.each_with_object(Hash.new(0)) { |day, sum| day[:lines].each { |line, count| sum[line] += count } }
+    counts.map { |(kind, label, unit), count| { kind: kind, label: label, count: count, unit: unit, minutes: count * unit } }
+          .sort_by { |line| [%i[toys reworks discarded].index(line[:kind]), -line[:minutes], line[:label]] }
+  end
+
   def family_rows(days)
     all = cells.transform_values { |day| day.merge(dominant: dominant(day)) }
     rows = days.group_by { |day| day[:dominant] }.filter_map do |key, own|
@@ -120,11 +129,14 @@ class Productivity
     @names ||= User.where(id: cells.keys.map(&:first).uniq).pluck(:id, :email).to_h { |id, email| [id, email.split("@").first] }
   end
 
-  # { [user_id, date] => { paid:, produced:, segments: { famille => minutes }, toys:, reworks:, discarded: } }
+  # { [user_id, date] => { paid:, produced:, segments: { famille => minutes }, toys:, reworks:, discarded:,
+  #                        lines: { [toys|reworks|discarded, libellé, minutes à l'unité] => nombre } } }
   def cells
     @cells ||= begin
       @missing = []
-      cells = Hash.new { |hash, key| hash[key] = { paid: 0, produced: 0.0, segments: Hash.new(0.0), toys: 0, reworks: 0, discarded: 0 } }
+      cells = Hash.new do |hash, key|
+        hash[key] = { paid: 0, produced: 0.0, segments: Hash.new(0.0), toys: 0, reworks: 0, discarded: 0, lines: Hash.new(0) }
+      end
       stamps = Hash.new { |hash, key| hash[key] = [] } # [user_id, date, demi-journée] => minutes des enregistrements
       categories = Category.pluck(:id, :name, :gamme_minutes).to_h { |id, name, gamme| [id, [name, gamme&.to_f]] }
       stamp = lambda do |user_id, at|
@@ -133,11 +145,13 @@ class Productivity
         stamps[[user_id, local.to_date, minute < setting.pm_start ? :am : :pm]] << minute
         [user_id, local.to_date]
       end
-      add = lambda do |cell, key, minutes, counter|
+      add = lambda do |cell, key, minutes, counter, label|
         cell[counter] += 1
         cell[:produced] += minutes
         cell[:segments][key] += minutes if minutes.positive?
+        cell[:lines][[counter, label, minutes]] += 1
       end
+      label = ->(category_id) { categories.dig(category_id, 0) || "Catégorie à choisir" }
       gamme = lambda do |category_id|
         name, minutes = categories[category_id]
         @missing << (name || "Catégorie à choisir") unless minutes
@@ -151,18 +165,19 @@ class Productivity
         cell = cells[stamp.call(user_id, at)]
         # Jeté puis remis en valorisation : c'est un jouet valorisé (comme dans QualityDashboard#toys_out).
         if causes.present? && QualityDashboard::LOST_STATUSES.include?(status)
-          next add.call(cell, DISCARD, setting.discard_minutes.to_f, :discarded)
+          next add.call(cell, DISCARD, setting.discard_minutes.to_f, :discarded, "Jetés à la sortie de la caisse")
         end
 
         key, minutes = gamme.call(category_id)
-        add.call(cell, key, minutes, :toys)
+        add.call(cell, key, minutes, :toys, label.call(category_id))
       end
       QualityCheck.where(reworked_at: range).joins(:toy)
                   .pluck(Arel.sql("COALESCE(toys.assignee_id, quality_checks.operator_id)"), :reworked_at, "toys.category_id")
                   .each do |user_id, at, category_id|
         next unless user_id
 
-        add.call(cells[stamp.call(user_id, at)], REWORK, gamme.call(category_id).last * setting.rework_percent / 100.0, :reworks)
+        add.call(cells[stamp.call(user_id, at)], REWORK, gamme.call(category_id).last * setting.rework_percent / 100.0, :reworks,
+                 label.call(category_id))
       end
       stamps.each { |(user_id, date, half), minutes| cells[[user_id, date]][:paid] += paid_minutes(half, minutes.max) }
       cells
