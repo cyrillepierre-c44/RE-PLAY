@@ -869,6 +869,35 @@ $quality-series: (1: #257de0, 2: #f47230, 3: #00b894, 4: #f2a600, 5: #ee7fac, 6:
   }
 }
 // Tableau des chiffres sous le graphique : beaucoup de colonnes étroites.
+// Détail du calcul de la saturation d'une personne (pages/_saturation_chart) : nombre × temps à
+// l'unité = temps produit. Une liste en grille : quatre colonnes sur ordinateur ; sur téléphone,
+// le libellé sur une ligne et « 17 × 45 min = 12 h 45 » dessous.
+.quality-calc-lines {
+  list-style: none; padding: 0; margin: 0.4rem 0 0; font-size: 0.85rem; font-variant-numeric: tabular-nums;
+  li {
+    display: grid; grid-template-columns: 1fr 4.5rem 7rem 6.5rem; gap: 0.5rem; align-items: baseline;
+    padding: 0.4rem 0.3rem; border-bottom: 1px solid rgba($navy, 0.08);
+    > span:not(.quality-calc-label) { text-align: right; white-space: nowrap; }
+  }
+  .quality-calc-label { font-weight: 700; color: $navy; }
+  .quality-calc-head { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; color: #4A5361; }
+  .quality-calc-head > span:first-child { text-align: left; }
+  .quality-calc-sign { display: none; }
+  @media screen and (max-width: 767px) {
+    .quality-calc-head { display: none; }
+    li { grid-template-columns: 1fr auto auto auto; gap: 0.1rem 0.35rem; }
+    .quality-calc-label { grid-column: 1 / -1; }
+    li > span:nth-child(2) { grid-column: 2; }
+    .quality-calc-sign { display: inline; }
+  }
+}
+
+// Totaux du détail du calcul de la saturation d'une personne (pages/_saturation_chart).
+.quality-calc-total {
+  list-style: none; padding: 0.6rem 0.8rem; margin: 0.5rem 0 0; border-radius: 0.6rem;
+  background: rgba($navy, 0.06); font-size: 0.88rem; line-height: 1.6;
+}
+
 .quality-detail-modal .quality-table--chart, .quality-table--chart {
   min-width: 0; font-size: 0.82rem;
   th, td { vertical-align: middle; padding: 0.4rem 0.3rem; }

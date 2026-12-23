@@ -68,6 +68,22 @@ class ProductivityTest < ActiveSupport::TestCase
     assert_equal [["Livres", 1, 46, 46, 0]], person[:families].map { |f| f.values_at(:label, :days, :saturation, :workshop, :gap) }
   end
 
+  test "détail du calcul d'une personne : nombre × temps à l'unité par catégorie, reprises et jetés à part" do
+    3.times { |i| out(@alice, 9, i * 10) }
+    out(@alice, 10, category: @games)
+    out(@alice, 11, discard_causes: %w[trop_abime], status: "suppr")
+    reworked = create_toy(category: @games, operator: @alice, created_at: @day - 3.days)
+    QualityCheck.create!(toy: reworked, round: 1, decision: "refused", causes: %w[nettoyage], cq_comment: "Sale",
+                         operator: @alice, checker: @bob, created_at: @day - 2.days, reworked_at: @day.change(hour: 11, min: 30))
+    person = Productivity.new(@range).person(@alice.id)
+    setting = QualitySetting.current
+    assert_equal [[:toys, "Jeux de société 7 à 11 ans", 1, 50.0, 50.0], [:toys, "Livres 0 - 6 ans", 3, 15.0, 45.0],
+                  [:reworks, "Jeux de société 7 à 11 ans", 1, 50.0 * setting.rework_percent / 100, 50.0 * setting.rework_percent / 100],
+                  [:discarded, "Jetés à la sortie de la caisse", 1, setting.discard_minutes.to_f, setting.discard_minutes.to_f]],
+                 person[:lines].map { |line| line.values_at(:kind, :label, :count, :unit, :minutes) }
+    assert_equal person[:total][:produced], person[:lines].sum { |line| line[:minutes] }.round, "la somme des lignes est le temps produit"
+  end
+
   test "réglages : horaires au format 08:30, dans l'ordre" do
     setting = QualitySetting.current
     assert_equal %w[08:30 12:45 13:00 13:30 16:45 17:00], QualitySetting::TIMES.map { |name| setting.public_send("#{name}_time") }

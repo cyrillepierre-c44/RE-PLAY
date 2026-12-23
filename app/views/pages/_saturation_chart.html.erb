@@ -47,8 +47,36 @@
       </div>
     </div>
 
+    <%# Détail du calcul : nombre × temps de gamme = temps produit, puis temps payé et saturation. %>
+    <% unit = ->(minutes) { "#{number_with_precision(minutes, precision: 1, strip_insignificant_zeros: true, separator: ',')} min" } %>
+    <h4 class="quality-chart-h4">Le détail du calcul sur la période</h4>
+    <p class="quality-sub mb-1">Nombre de jouets × temps de gamme = temps produit. Une reprise compte <%= pr.setting.rework_percent %> % du temps de gamme de la catégorie.</p>
+    <%# Une liste et non un tableau : sur téléphone, chaque ligne tient en deux lignes (« 17 × 45 min = 12 h 45 »). %>
+    <ul class="quality-calc-lines">
+      <li class="quality-calc-head" aria-hidden="true">
+        <span>Ce qui a été fait</span><span>Nombre</span><span>Temps à l'unité</span><span>Temps produit</span>
+      </li>
+      <% person[:lines].each do |line| %>
+        <li>
+          <span class="quality-calc-label">
+            <% if line[:kind] == :reworks %>Reprise d'un jouet refusé · <% end %><%= line[:label] %><% if line[:kind] == :toys %>, valorisés<% end %>
+            <% if line[:unit].zero? %><span class="quality-sat-ko"> · sans temps de gamme</span><% end %>
+          </span>
+          <span><%= line[:count] %></span>
+          <span><span class="quality-calc-sign" aria-hidden="true">× </span><%= unit.call(line[:unit]) %></span>
+          <span><span class="quality-calc-sign" aria-hidden="true">= </span><strong><%= duration_label(line[:minutes]) %></strong></span>
+        </li>
+      <% end %>
+    </ul>
+        <ul class="quality-calc-total">
+      <li>Total produit (<%= person[:lines].sum { |line| line[:count] } %> jouets) : <strong><%= duration_label(total[:produced]) %></strong></li>
+      <li>Temps payé, pause retirée (<%= person[:days].size %> jour<%= 's' if person[:days].size > 1 %>) : <strong><%= duration_label(total[:paid]) %></strong></li>
+      <li>Saturation = <%= total[:produced] %> min ÷ <%= total[:paid] %> min =
+        <strong class="<%= total[:saturation].to_i >= pr.target ? 'quality-sat-ok' : 'quality-sat-ko' %>"><%= total[:saturation] %> %</strong></li>
+    </ul>
+
     <% if person[:families].any? %>
-      <h4 class="quality-chart-h4">Catégories fortes et faibles</h4>
+      <h4 class="quality-chart-h4 mt-3">Catégories fortes et faibles</h4>
       <p class="quality-sub mb-1">Saturation des jours où une famille fait plus de la moitié du temps produit, face à l'atelier ces jours-là.</p>
       <div class="table-responsive">
         <table class="quality-table quality-table--stack quality-table--chart">
