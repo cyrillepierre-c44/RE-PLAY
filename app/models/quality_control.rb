@@ -118,8 +118,14 @@ class QualityControl
   # supprimé (il ne compte plus comme non-conformité), le jouet retrouve son
   # état d'avant et la note de l'opérateur revient. La trace reste dans le
   # journal des actions.
-  def cancel_refusal
+  # Annuler un refus efface une non-conformité : le contrôleur dit pourquoi (obligatoire,
+  # demandé par Cyrille le 23/12/2026). Sa phrase s'écrit à la ligne sous la note de
+  # l'opérateur, qui revient sur le jouet, avec son nom en tête : le contrôle suivant la lit,
+  # puis elle est figée avec la note dans l'historique du tour.
+  def cancel_refusal(comment:)
     @check = correctable_check or return add_error("Ce refus ne peut plus être annulé.") && false
+    comment = comment.to_s.strip
+    return add_error("Pour annuler ce refus, écrivez pourquoi.") && false if comment.empty?
 
     Toy.transaction do
       # Le refus avait fermé la non-conformité du tour précédent : on la rouvre.
@@ -128,8 +134,8 @@ class QualityControl
       # Cas rare : jouet refusé une 2e fois sans avoir été retraité → il redevient « CQ refusé ».
       back_to_review = reopened.where(reworked_at: nil).exists?
       reopened.update_all(resolved_at: nil)
-      toy.update!(status: back_to_review ? "review" : "pending",
-                  operator_note: toy.operator_note.presence || @check.operator_comment)
+      note = [toy.operator_note.presence || @check.operator_comment, "#{@checker.full_name} : #{comment}"]
+      toy.update!(status: back_to_review ? "review" : "pending", operator_note: note.compact.join("\n"))
       @check.destroy!
     end
     toy.quality_checks.reset

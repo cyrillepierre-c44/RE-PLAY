@@ -74,10 +74,46 @@
         <p class="refusal-cancel-help">
           Le refus est effacé et ne compte plus comme une non-conformité. Le jouet attend de nouveau le contrôle : je le reprends sur l'étagère<%= " (#{@check.nc_slot_label})" if @check.nc_slot %>.
         </p>
-        <%= button_to cancel_refusal_toy_path(@toy), method: :delete, class: "btn reassign-btn",
-              form: { data: { turbo_confirm: "Annuler le refus du jouet J#{@toy.id} ? Il repart en attente de contrôle." } } do %>
+        <button type="button" class="btn reassign-btn" data-bs-toggle="modal" data-bs-target="#cancelRefusalModal">
           <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>Annuler ce refus
-        <% end %>
+        </button>
+      </div>
+
+      <%# Fenêtre de confirmation : le contrôleur écrit pourquoi il annule (obligatoire). Sa phrase
+          s'ajoute sous la note de l'opérateur, avec son nom en tête. %>
+      <div class="modal fade cq-decision-modal" id="cancelRefusalModal" tabindex="-1" aria-labelledby="cancelRefusalModalLabel" aria-hidden="true"
+           data-controller="cancel-refusal">
+        <div class="modal-dialog modal-dialog-centered">
+          <%= form_with url: cancel_refusal_toy_path(@toy), method: :delete, class: "modal-content", style: "border-radius:1rem; overflow:hidden;" do %>
+            <div class="modal-header" style="background:#1A2B4A; border:none; padding:1rem 1.25rem;">
+              <h5 class="modal-title" id="cancelRefusalModalLabel" style="color:#fff; font-weight:700; font-size:1rem;">
+                <i class="fa-solid fa-xmark me-2" style="color:#F97316;"></i>Annuler le refus du jouet J<%= @toy.id %>
+              </h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body" style="padding:1.25rem;">
+              <label for="cancel_refusal_comment" class="cq-decision-question">
+                <i class="fa-solid fa-comment" aria-hidden="true"></i> Pourquoi j'annule ce refus · obligatoire
+              </label>
+              <%= text_area_tag "quality[cancel_comment]", params.dig(:quality, :cancel_comment), id: "cancel_refusal_comment", rows: 3,
+                    class: "form-control verify-input", placeholder: "Vide — à remplir par le contrôle qualité",
+                    data: { cancel_refusal_target: "comment", action: "input->cancel-refusal#refresh" } %>
+              <p class="refusal-cancel-help mt-2 mb-0">
+                Écrit sous la note de l'opérateur, avec mon nom : <strong><%= current_user.full_name %></strong>. Le jouet repart en attente de contrôle.
+              </p>
+            </div>
+            <div class="modal-footer" style="border-top:1px solid rgba(0,0,0,0.08); padding:0.75rem 1.25rem; gap:0.5rem;">
+              <p class="cq-decision-hint" data-cancel-refusal-target="hint">
+                <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>J'écris pourquoi j'annule ce refus.
+              </p>
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+              <%= button_tag class: "btn btn-sm cq-decision-confirm cq-decision-confirm--review", disabled: true,
+                    data: { cancel_refusal_target: "confirm" } do %>
+                <i class="fa-solid fa-check me-1"></i>Confirmer : annuler le refus
+              <% end %>
+            </div>
+          <% end %>
+        </div>
       </div>
     </div>
   </div>

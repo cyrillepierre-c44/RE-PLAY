@@ -1059,6 +1059,7 @@ a.toy-card {
   padding: 0.55rem 0.75rem;
   font-size: 0.9rem;
   line-height: 1.45;
+  white-space: pre-line; // « Prénom Nom : … » d'un refus annulé, à la ligne sous la note
   &.is-empty { font-style: italic; color: #5B6472; }
 }
 
