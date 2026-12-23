@@ -24,6 +24,7 @@
         <%= f.association :category,
             label: false,
             prompt: "Choisir une catégorie…",
+            collection: Category.selectable,
             input_html: { class: "form-select verify-select" } %>
       </div>
 
