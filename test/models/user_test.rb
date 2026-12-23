@@ -26,4 +26,10 @@ class UserTest < ActiveSupport::TestCase
     invalide = User.new(email: "pas-un-email", password: "motdepasse")
     assert_not invalide.valid?
   end
+
+  test "nom complet tiré de l'adresse e-mail" do
+    assert_equal "Saida Triki", User.new(email: "saida.triki@enjoue.org").full_name
+    assert_equal "Jean-Pierre Dupont", User.new(email: "jean-pierre.dupont@enjoue.org").full_name
+    assert_equal "Cyrille", User.new(email: "cyrille@example.com").full_name
+  end
 end

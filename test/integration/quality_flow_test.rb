@@ -405,7 +405,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{edit_refusal_toy_path(@toy)}']", count: 0
     patch update_refusal_toy_path(@toy), params: { quality: { causes: %w[nettoyage], comment: "x", nc_slot: 1 } }
     assert_equal "Il manque un dé", check.reload.cq_comment
-    delete cancel_refusal_toy_path(@toy)
+    delete cancel_refusal_toy_path(@toy), params: { quality: { cancel_comment: "x" } }
     assert @toy.reload.review?
 
     # une fois retraité, le refus est figé
@@ -418,7 +418,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     get edit_refusal_toy_path(@toy)
     assert_redirected_to toy_path(@toy)
     patch update_refusal_toy_path(@toy), params: { quality: { causes: %w[nettoyage], comment: "x", nc_slot: 1 } }
-    delete cancel_refusal_toy_path(@toy)
+    delete cancel_refusal_toy_path(@toy), params: { quality: { cancel_comment: "x" } }
     assert_equal "Il manque un dé", check.reload.cq_comment
   end
 
@@ -426,14 +426,27 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     sign_in @admin
     decide(@toy, "review", causes: %w[nettoyage], comment: "Sale", nc_slot: 5)
     assert_nil @toy.reload.operator_note
-    delete cancel_refusal_toy_path(@toy)
+
+    # la fenêtre de confirmation demande pourquoi : sans commentaire, rien ne change
+    get edit_refusal_toy_path(@toy)
+    assert_select "#cancelRefusalModal form[action='#{cancel_refusal_toy_path(@toy)}'] textarea[name='quality[cancel_comment]']"
+    assert_select "#cancelRefusalModal button[disabled]", text: /Confirmer : annuler le refus/
+    delete cancel_refusal_toy_path(@toy), params: { quality: { cancel_comment: "  " } }
+    assert_response :unprocessable_entity
+    assert_select ".verify-errors", text: /écrivez pourquoi/
+    assert @toy.reload.review?
+    assert_equal 1, @toy.quality_checks.count
+
+    delete cancel_refusal_toy_path(@toy), params: { quality: { cancel_comment: "Erreur de jouet" } }
     assert_redirected_to verify_toy_path(@toy)
     @toy.reload
     assert @toy.pending?
-    assert_equal "Nettoyé au chiffon", @toy.operator_note, "la note de l'opérateur revient"
+    assert_equal "Nettoyé au chiffon\n#{@admin.full_name} : Erreur de jouet", @toy.operator_note,
+                 "la note de l'opérateur revient, suivie du commentaire signé du contrôleur"
     assert_empty @toy.quality_checks
     assert_empty QualityCheck.nc_occupancy
-    assert_match(/a annulé le refus du jouet J#{@toy.id} \(tour 1\) : .*Sale — posé en NC 5/, @toy.actions.order(:id).last.content)
+    assert_match(/a annulé le refus du jouet J#{@toy.id} \(tour 1\) : .*Sale — posé en NC 5 — annulé : Erreur de jouet/,
+                 @toy.actions.order(:id).last.content)
     # le contrôle reprend au 1er tour : mise en vente sans commentaire = bon du 1er coup
     follow_redirect!
     assert_select ".quality-round-title", text: /1er tour/
@@ -535,10 +548,10 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
 
     get edit_refusal_toy_path(@toy)
     assert_select ".quality-round-title", text: /2e tour/
-    delete cancel_refusal_toy_path(@toy)
+    delete cancel_refusal_toy_path(@toy), params: { quality: { cancel_comment: "Il était propre" } }
     @toy.reload
     assert @toy.pending?
-    assert_equal "Nettoyé", @toy.operator_note
+    assert_equal "Nettoyé\n#{@admin.full_name} : Il était propre", @toy.operator_note
     assert_equal [first], @toy.quality_checks.to_a
     assert_nil first.reload.resolved_at
     assert_not_nil first.reworked_at

@@ -322,13 +322,18 @@ class ToysController < ApplicationController
   def cancel_refusal
     authorize @toy
     control = QualityControl.new(@toy, checker: current_user)
-    check = control.correctable_check
-    if control.cancel_refusal
-      log_refusal_change("a annulé le refus du", round: check.round, detail: refusal_detail(check))
+    @check = control.correctable_check
+    return redirect_to(toy_path(@toy), status: :see_other, alert: "Ce refus ne peut plus être annulé.") unless @check
+
+    comment = params.dig(:quality, :cancel_comment).to_s.strip
+    if control.cancel_refusal(comment: comment)
+      log_refusal_change("a annulé le refus du", detail: [refusal_detail(@check), "annulé : #{comment}"].join(" — "))
       back = @toy.pending? ? verify_toy_path(@toy) : toy_path(@toy)
       redirect_to back, status: :see_other, notice: "Refus annulé : le jouet J#{@toy.id} attend de nouveau le contrôle."
     else
-      redirect_to toy_path(@toy), status: :see_other, alert: "Ce refus ne peut plus être annulé."
+      # Commentaire manquant : on revient à l'écran, avec le message.
+      @quality_input = { causes: @check.causes, comment: @check.cq_comment, nc_slot: @check.nc_slot }
+      render :edit_refusal, status: :unprocessable_entity
     end
   end
 
