@@ -79,6 +79,15 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get dashboard_quality_detail_path(period: "today", cause: "nettoyage")
     assert_response :success
     assert_select "turbo-frame#quality-detail td", text: "Encore sale"
+    # clic sur le nom : la non-conformité à reprendre est listée même sur une période sans refus
+    get dashboard_quality_detail_path(period: "last_month", operator_id: operator.id)
+    assert_select "turbo-frame#quality-detail h3", text: /zoe · refus de la période et non-conformités à reprendre/
+    assert_select "turbo-frame#quality-detail tbody tr", count: 1
+    # une personne sans refus ni reprise : un message qui dit ce qu'elle a eu de contrôlé, pas une liste vide
+    clean = create_user(email: "lea@example.com")
+    QualityControl.new(create_toy(box: box, operator: clean, real_price: 4), checker: admin).decide(outcome: "market")
+    get dashboard_quality_detail_path(period: "today", operator_id: clean.id)
+    assert_select "turbo-frame#quality-detail .quality-empty", text: /Aucun refus reçu.*1 validés sur 1/m
     get dashboard_quality_detail_path(period: "today", scope: "tri", cause: "dangereux")
     assert_select "turbo-frame#quality-detail td", text: "Dangereux"
     get dashboard_quality_detail_path(period: "today", scope: "chart", chart: "valo")

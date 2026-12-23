@@ -494,7 +494,16 @@ class QualityDashboard
                            .includes(toy: %i[operator assignee quality_checks])
       titles = ["Refus de la semaine #{monday.cweek}"]
     end
-    [titles.presence&.join(" · ") || "Tous les refus de la période", checks.order(created_at: :desc).limit(200).to_a]
+    rows = checks.order(created_at: :desc).limit(200).to_a
+    # Clic sur le nom d'une personne : ses refus de la période, plus ce qu'elle a à reprendre en ce
+    # moment, même refusé avant la période — sinon une personne affichée avec des non-conformités
+    # à reprendre ouvrait une liste vide (Cyrille, 23/12/2026).
+    if filter[:operator_id].present? && filter[:cause].blank? && monday.nil?
+      still_open = with_people(open_checks.select { |check| check.operator_id == filter[:operator_id].to_i })
+      rows = (rows + (still_open - rows)).sort_by(&:created_at).reverse
+      titles << "refus de la période et non-conformités à reprendre"
+    end
+    [titles.presence&.join(" · ") || "Tous les refus de la période", rows]
   end
 
   def tri_detail(filter)
