@@ -2,7 +2,7 @@
 # productivité (cible, horaires payés, pause, temps de gamme par catégorie) — admins.
 class QualitySettingsController < ApplicationController
   def update
-    authorize :page, :dashboard?
+    authorize :page, :settings?
     setting = QualitySetting.current
     QualitySetting.transaction do
       setting.update!(setting_params)

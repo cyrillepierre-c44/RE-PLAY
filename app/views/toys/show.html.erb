@@ -166,11 +166,18 @@
         <%# Actions %>
         <div class="toy-show-actions">
           <% if @toy.market? %>
-            <%# Jouet validé — admins uniquement %>
+            <%# Jouet en vente : corriger le prix (poste PRIX), remettre en valorisation (chargé qualité, admin), supprimer (admin) %>
+            <% if policy(@toy).price? %>
+              <%= link_to price_toy_path(@toy), class: "toy-show-btn toy-show-btn-verify", title: "Corriger le prix" do %>
+                <i class="fa-solid fa-tag"></i>
+              <% end %>
+            <% end %>
             <% if policy(@toy).verify? %>
               <%= button_to restore_toy_path(@toy), method: :patch, class: "toy-show-btn toy-show-btn-restore", title: "Remettre en valorisation" do %>
                 <i class="fa-solid fa-rotate-left"></i>
               <% end %>
+            <% end %>
+            <% if policy(@toy).verify? && policy(@toy).destroy? %>
               <%= link_to toy_path(@toy),
                     class: "toy-show-btn toy-show-btn-delete",
                     title: "Supprimer",
@@ -190,6 +197,11 @@
             <% if policy(@toy).verify? %>
               <%= link_to verify_toy_path(@toy), class: "toy-show-btn toy-show-btn-verify", title: "Contrôle qualité" do %>
                 <i class="fa-solid fa-magnifying-glass"></i>
+              <% end %>
+            <% end %>
+            <% if policy(@toy).price? %>
+              <%= link_to price_toy_path(@toy), class: "toy-show-btn toy-show-btn-verify", title: "Fixer le prix" do %>
+                <i class="fa-solid fa-tag"></i>
               <% end %>
             <% end %>
             <% if policy(@toy).refresh_price? && @toy.photo.attached? %>

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Keep this file short** (split on 23/12/2026, pull request #127): it is read at every request and had reached 50 000 characters — Claude Code warns above 40 000. The long chapters live in `docs/claude/` (`suivi-qualite.md`, `prix-ia.md`, `devis-projet.md`), each replaced here by a pointer and the few rules to keep in mind. Write new detail about those subjects in the matching file, not here.
+**Keep this file short** (split on 23/12/2026, pull request #127): it is read at every request and had reached 50 000 characters — Claude Code warns above 40 000. The long chapters live in `docs/claude/` (`suivi-qualite.md`, `prix-ia.md`, `devis-projet.md`, `postes.md`), each replaced here by a pointer and the few rules to keep in mind. Write new detail about those subjects in the matching file, not here.
 
 ## Architecture
 
@@ -18,17 +18,21 @@ The app manages donated/refurbished toy inventory for a French resale operation:
 - **Toy** — individual toy, belongs to a Box and Category. Has condition fields (`clean`, `complete`, `playable`), `location` (defaults to "En attente de validation"), `price` (AI-suggested), `barcode`, and an attached `photo`. **Photo obligatoire** pour enregistrer le formulaire du jouet (`toys#update`, validation `on: :form` — pas une validation générale : brouillons, jouets écartés à l'entrée et anciennes fiches sans photo restent enregistrables ailleurs ; dispense pour un jouet déjà vendu, jeté, vrac ou don). Sans photo, la zone photo passe au rouge avec « La photo est obligatoire ». Décidé avec Cyrille le 30/11/2026 : ~1 jouet par jour était enregistré sans photo, donc sans prix IA (`PriceiaJob` ne fait plus d'appel sans photo). Si l'enregistrement est refusé pour une autre raison, la photo déjà prise est gardée (`keep_uploaded_photo`, champ caché `toy[photo]`).
 - **Action** — polymorphic audit log; records every user action on a Box or Toy with a `content` string. Also used to determine ownership for authorization.
 - **User** — Devise authentication with an `admin` boolean flag
+- **Skill** (one ticked box of the matrice de compétences: person × category × post) and **WorkSession** (one person at one post, from one time to another; chosen after login on `/poste`, automatic logout at 13h00 and 17h00) — see `docs/claude/postes.md`.
 - **ProjetLevier** — tracks the selection and progression of each levier in the Projet devis. Fields: `module_code` (A/B/C), `numero` (1–5), `actif` (boolean, default true), `progression` (integer 0–100). Unique index on [module_code, numero]. Auto-created on first visit to `/projet`.
 
-### Authorization (Pundit)
+### Authorization (Pundit) — les droits suivent le poste tenu
 
 All controllers require authentication (`authenticate_user!`). Pundit is enforced globally via `verify_authorized`/`verify_policy_scoped` after actions, with an exception for Devise and pages controllers.
 
-Key authorization rules:
-- **Edit/update** on Box or Toy: only the user who originally acted on it (`record.actions.where(user: user).any?`)
-- **Destroy Toy / Verify Toy**: admin only (`user.admin?`)
-- **Destroy Box**: the creator (via actions)
-- **Projet / ProjetLeviers**: admin only (`user.admin?`) — via `PagePolicy#projet?`
+**Since lot 3 of the posts (29/12/2026, not deployed yet) rights no longer follow `admin` but the post held right now** (`User#current_post`, set on every request from the current `WorkSession`). **Read `docs/claude/postes.md` before touching** a policy, `User#at?`, `Skill`, `WorkSession`, the `/poste` screen or the PRIX step. To keep in mind:
+- Never test `current_user.admin?` for a right: use `lead?` (admin or chargé qualité post: sees everything), `chief?` (admin post: delete, export, settings, devis), `can_sort?` / `can_valorise?` / `can_control?` / `can_price?`. `admin?` and `quality_manager?` are roles: they only say which posts a person may pick and that every category is open to her.
+- An admin or chargé qualité helping at a workshop post only has that post's screens.
+- Category blocking: a box (TRI), a toy taken out (VALO), a control (CQ) or a price (PRIX) is only possible for a category ticked in the person's matrix; at CQ and PRIX the other toys are hidden, at VALO the other boxes are not listed.
+- One does not control a toy one valorised (except chargé qualité and admin).
+- **PRIX is a separate step**: CQ accepts → status `pricing` (« Prix à fixer ») → the PRIX post sets `real_price` → `market`. A refusal at PRIX is a `QualityCheck` with `stage: "prix"` and sends the toy back to the valoriste.
+- **QR code login** (`/qr#token`, in addition to the password): never for an admin or the chargé qualité (`User#qr_allowed?`). The 45 launch cards were printed before deployment: after deploying, run `skills:seed` then `qr:load` (see the end of `docs/claude/postes.md`), and never use « Tout refaire et réimprimer » afterwards — it would cancel the laminated cards.
+- In tests: `create_user(post:)`, `sign_in(user, post:)`, `grant_posts(user, "valo", …)` (`test_helper.rb`).
 - **Mon profil** (`Users::RegistrationsController#update_resource`): only the password can be changed (current password required). The e-mail is assigned by Enjoué and used as the identifier in the action history, so it is not editable and any `email` param is dropped — a change is done in the database by Cyrille. Reason: on 05/11/2026 a colleague on a shared, still-logged-in device replaced another account's e-mail with her own, making that account "disappear" from the list.
 
 ### Toy Lifecycle

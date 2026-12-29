@@ -1,0 +1,19 @@
+<%# Rappel des jouets refusés à reprendre, à tous les postes sauf la VALO (ApplicationHelper#rework_reminder). %>
+<% toys = rework_reminder %>
+<% if toys.any? %>
+  <% red_after = QualitySetting.current.red_after_days %>
+  <% late = toys.count { |toy| toy.open_check&.late?(red_after) } %>
+  <div class="rework-banner d-print-none <%= 'is-late' if late.positive? %>" role="status">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <div>
+      <strong><%= toys.size %> jouet<%= 's' if toys.size > 1 %> à reprendre</strong><% if late.positive? %>, dont <%= late %> en retard<% end %>
+      <div class="rework-banner-toys">
+        <% toys.first(8).each do |toy| %>
+          <span class="rework-banner-toy">J<%= toy.id %><% if toy.open_check&.nc_slot %> <span class="toy-card-nc-slot"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>NC <%= toy.open_check.nc_slot %></span><% end %></span>
+        <% end %>
+        <% if toys.size > 8 %><span class="rework-banner-toy">+ <%= toys.size - 8 %></span><% end %>
+      </div>
+      <small>Je les reprends quand je suis au poste VALO.<% if late.positive? %> En retard : je préviens le chargé qualité.<% end %></small>
+    </div>
+  </div>
+<% end %>

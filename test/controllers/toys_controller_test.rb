@@ -190,8 +190,8 @@ class ToysControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "caisse de construction d'avant le découpage en cinq catégories : le jouet arrive sans catégorie, à choisir" do
-    sign_in @user
     construction = Category.create!(name: "Autres jeux de construction")
+    sign_in @user
     old_box = create_box(category: construction)
     old_box.update_columns(created_at: Time.zone.local(2026, 12, 18, 10))
     new_box = create_box(category: construction)

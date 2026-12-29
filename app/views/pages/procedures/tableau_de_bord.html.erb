@@ -4,7 +4,7 @@
 
 <div class="container py-4 procedure-page">
   <%= render "pages/procedures/header", title: "Tableau de bord qualité", icon: "fa-chart-bar",
-        intro: "Comment lire les indicateurs du TRI et de la VALO, aller du chiffre au jouet, suivre les jouets jetés et la saturation, et régler les objectifs. Page réservée aux administrateurs." %>
+        intro: "Comment lire les indicateurs du TRI et de la VALO, aller du chiffre au jouet, suivre les jouets jetés et la saturation, et régler les objectifs. Page réservée au chargé qualité et aux administrateurs ; les autres personnes voient « Mes résultats », leurs propres chiffres." %>
 
   <section class="procedure-step">
     <span class="procedure-num">1</span>
@@ -206,7 +206,7 @@
         <table class="procedure-table">
           <tbody>
             <tr><th scope="row">Temps produit</th><td>Pour chaque jouet valorisé, le <strong>temps de gamme</strong> de sa catégorie. Une reprise de jouet refusé compte <%= setting.rework_percent %> % de ce temps ; un jouet jeté à la sortie de la caisse compte <%= setting.discard_minutes %> minutes.</td></tr>
-            <tr><th scope="row">Temps payé</th><td>Les demi-journées où la personne a fait au moins une action dans RE-PLAY : <%= hhmm.(:am_start) %> – <%= hhmm.(:am_end) %> et <%= hhmm.(:pm_start) %> – <%= hhmm.(:pm_end) %>, comptées depuis l'heure de début quelle que soit l'heure de connexion, moins <%= setting.break_minutes %> minutes de pause par demi-journée. Un enregistrement fait après l'heure de fin (jusqu'à <%= hhmm.(:am_cutoff) %> et <%= hhmm.(:pm_cutoff) %>) prolonge d'autant.</td></tr>
+            <tr><th scope="row">Temps payé</th><td>Les demi-journées où la personne a choisi un poste (avant le choix du poste : celles où elle a fait au moins une action) : <%= hhmm.(:am_start) %> – <%= hhmm.(:am_end) %> et <%= hhmm.(:pm_start) %> – <%= hhmm.(:pm_end) %>, comptées depuis l'heure de début quelle que soit l'heure de connexion, moins <%= setting.break_minutes %> minutes de pause par demi-journée. Un enregistrement fait après l'heure de fin (jusqu'à <%= hhmm.(:am_cutoff) %> et <%= hhmm.(:pm_cutoff) %>) prolonge d'autant. Ce temps est partagé entre les postes tenus : seule la part du poste VALO compte dans la saturation.</td></tr>
             <tr><th scope="row">Saturation</th><td>Temps produit divisé par temps payé.</td></tr>
             <tr><th scope="row">Écart à la cible, écart à l'atelier</th><td>En points : « −16 pts » veut dire 16 points sous la cible. L'écart à l'atelier dit si la personne fait mieux ou moins bien que l'ensemble.</td></tr>
           </tbody>
@@ -224,7 +224,19 @@
         <li><strong>Les chiffres jour par jour</strong>, en dessous.</li>
       </ul>
       <p>On y voit si la saturation est basse tous les jours, ou seulement quand une famille de catégories domine.</p>
-      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Une demi-journée passée à un autre poste (tri, contrôle qualité) compte dans le temps payé sans rien produire : la saturation de la personne baisse à tort. Regardez son graphique avant de conclure.</p>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <strong>Le temps payé suit le poste choisi à la connexion.</strong> La demi-journée payée reste entière, quelle que soit l'heure de connexion, et se partage entre les postes tenus : seule la part passée au poste VALO compte ici. Une demi-journée où un poste a été choisi compte même si rien n'a été enregistré. Les jours d'avant le choix du poste gardent l'ancien calcul : la demi-journée entière dès qu'il y a une action.</p>
+      <h3>TRI, contrôle qualité et PRIX : volumes par heure</h3>
+      <figure class="procedure-shot">
+        <%= image_tag "procedures/tb-postes.jpg", alt: "Carte « TRI, contrôle qualité et PRIX : volumes par heure » : pour chaque poste, par personne, le temps au poste, le volume, le volume par heure et les refus", loading: "lazy" %>
+        <figcaption>Sous la saturation</figcaption>
+      </figure>
+      <p>Ces postes n'ont pas encore de temps de gamme : la carte donne le <strong>temps payé au poste</strong> et ce qui y a été fait, <strong>sans cible</strong>.</p>
+      <ul class="procedure-list">
+        <li><strong>TRI</strong> : caisses créées, et jouets annoncés dans ces caisses.</li>
+        <li><strong>Contrôle qualité</strong> : jouets contrôlés, dont refusés.</li>
+        <li><strong>PRIX</strong> : prix fixés, dont jouets refusés au PRIX. C'est ici que ces refus sont comptés à part ; dans le Bon du 1<sup>er</sup> coup, ils s'ajoutent à ceux du contrôle.</li>
+        <li>« – » : le temps au poste n'est pas connu (jours d'avant le choix du poste). Le « par heure » de la ligne « Ensemble » ne compte alors que les autres lignes.</li>
+      </ul>
     </div>
   </section>
 
@@ -248,7 +260,7 @@
           </tbody>
         </table>
       </div>
-      <p>Le changement s'applique tout de suite, y compris aux périodes passées. Tous les administrateurs peuvent modifier ces réglages.</p>
+      <p>Le changement s'applique tout de suite, y compris aux périodes passées. Seuls les administrateurs, à leur poste ADMIN, peuvent modifier ces réglages et exporter le journal ; le chargé qualité lit le tableau de bord sans les modifier.</p>
       <figure class="procedure-shot procedure-shot--wide">
         <%= image_tag "procedures/tb-productivite.jpg", alt: "Bloc « Régler la productivité » déplié : cible, pause, part d'une reprise, horaires et temps de gamme par catégorie", loading: "lazy" %>
       </figure>
@@ -287,7 +299,8 @@
         <li>Avant la mise en service du suivi qualité, les décisions ont été reconstruites à partir du journal. Les causes de cette période sont approximatives et les délais de retraitement n'existent pas.</li>
         <li>Le Bon du 1<sup>er</sup> coup du TRI n'est fiable que depuis la mise en service : avant, les raisons des jets n'étaient pas enregistrées.</li>
         <li>Les jours fériés sont comptés comme des jours ouvrés.</li>
-        <li>La saturation ne connaît pas le poste occupé : le temps passé au tri ou au contrôle qualité compte comme du temps payé sans production.</li>
+        <li>La saturation connaît le poste depuis la mise en place du choix du poste à la connexion. Pour les jours d'avant, le temps passé au tri ou au contrôle qualité compte encore comme du temps payé sans production.</li>
+        <li>Une personne qui valorise sans avoir choisi le poste VALO produit sans temps payé : sa saturation est fausse. C'est le cas d'un administrateur resté au poste ADMIN.</li>
         <li>Les catégories de construction ont changé le 21/12/2026 (Playmobil, Petites briques LEGO, Briques : Duplo, Briques : Mega Bloks, Abrick, Autres jeux de construction) : pour ces catégories, les chiffres d'avant et d'après ne se comparent pas.</li>
       </ul>
     </div>
