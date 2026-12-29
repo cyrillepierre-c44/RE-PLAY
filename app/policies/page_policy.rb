@@ -43,9 +43,4 @@ class PagePolicy < ApplicationPolicy
   def projet?
     user.chief?
   end
-
-  # Procédure du contrôle qualité : ceux qui contrôlent.
-  def control_procedure?
-    user.can_control?
-  end
 end

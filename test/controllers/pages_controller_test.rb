@@ -138,13 +138,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 90, QualitySetting.current.target_valo
   end
 
-  test "procédures : l'opérateur voit Tri et Valorisation, l'admin les quatre" do
+  test "procédures : chacun lit celles des postes cochés dans sa matrice, chargé qualité et admin lisent tout" do
     get procedures_path
     assert_redirected_to new_user_session_path
 
-    sign_in create_user
+    sign_in create_user # TRI et VALO cochés
     get procedures_path
-    assert_select "a.procedure-card", count: 2
+    assert_select "a.procedure-card", count: 3
     get procedure_path("operateur") # ancien nom de la procédure Valorisation
     assert_redirected_to procedure_path("valorisation")
     get procedure_path("valorisation")
@@ -153,20 +153,44 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get procedure_path("tri")
     assert_response :success
     assert_select ".procedure-causes li", count: QualityCause::TRI_KEYS.size + QualityCause::TRI_CHECKS.size
-    %w[controle-qualite tableau-de-bord].each do |slug|
+    get procedure_path("connexion")
+    assert_response :success
+    assert_select "h2", text: /matrice de compétences/, count: 0 # partie réservée au chargé qualité et à l'admin
+    %w[controle-qualite prix tableau-de-bord].each do |slug|
       get procedure_path(slug)
       assert_redirected_to root_path
     end
     sign_out :user
 
-    sign_in create_user(admin: true)
+    # Le poste coché suffit, quel que soit le poste du moment ; sans case cochée, seulement la connexion.
+    pricer = create_user
+    grant_posts(pricer, "prix")
+    sign_in pricer, post: "prix"
     get procedures_path
-    assert_select "a.procedure-card", count: 4
-    %w[tri valorisation controle-qualite tableau-de-bord].each do |slug|
-      get procedure_path(slug)
-      assert_response :success, slug
-      assert_select "button", text: "Imprimer en PDF"
+    assert_select "a.procedure-card", count: 2
+    get procedure_path("prix")
+    assert_response :success
+    get procedure_path("controle-qualite")
+    assert_redirected_to root_path
+    sign_out :user
+
+    manager = create_user(post: "charge_qualite")
+    manager.update!(quality_manager: true)
+    [manager, create_user(admin: true, post: "valo")].each do |lead|
+      sign_in lead, post: lead.current_post
+      get procedures_path
+      assert_select "a.procedure-card", count: 6
+      %w[connexion tri valorisation controle-qualite prix tableau-de-bord].each do |slug|
+        get procedure_path(slug)
+        assert_response :success, slug
+        assert_select "button", text: "Imprimer en PDF"
+      end
+      sign_out :user
     end
+    sign_in create_user(admin: true)
+    get procedure_path("connexion")
+    assert_select "h2", text: /matrice de compétences/
+    get procedure_path("tableau-de-bord")
     assert_select ".procedure-table td", text: "#{QualitySetting.current.target_valo} %"
     get procedure_path("inconnue")
     assert_response :not_found

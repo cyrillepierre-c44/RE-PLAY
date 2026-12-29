@@ -38,6 +38,7 @@
           <span class="quick-action-label">Voir les caisses</span>
         <% end %>
       </div>
+      <% if toys_menu? %>
       <div class="col-6 col-md-3 d-flex">
         <%= link_to toys_path, class: "quick-action-card" do %>
           <div class="quick-action-icon icon-toys">
@@ -46,6 +47,7 @@
           <span class="quick-action-label">Voir les jouets</span>
         <% end %>
       </div>
+      <% end %>
       <% if current_user.can_control? %>
       <div class="col-6 col-md-3 d-flex">
         <%= link_to toys_path(filter: "waiting"), class: "quick-action-card" do %>

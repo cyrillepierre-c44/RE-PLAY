@@ -62,6 +62,8 @@ $post-colors: (
 
 @each $post, $color in $post-colors {
   .post-choice-btn--#{$post} { background: $color; }
+  // Même couleur dans les procédures, pour reconnaître le poste.
+  .procedure-pill.post-choice-pill--#{$post} { background: $color; color: #fff; border-color: $color; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
   .navbar-replay .post-chip--#{$post} {
     background: $color;
@@ -246,4 +248,42 @@ $post-colors: (
 
     .navbar, .bottom-tab-bar, footer { display: none !important; }
   }
+}
+
+// Rappel des non-conformités hors du poste VALO, sous la barre du haut.
+.rework-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  background: #FFF4E5;
+  border: 2px solid #F59E0B;
+  color: #1A2B4A;
+
+  > i { font-size: 1.5rem; color: #B45309; margin-top: 0.15rem; }
+  strong { font-size: 1rem; }
+  small { display: block; margin-top: 0.3rem; font-weight: 700; }
+
+  &.is-late {
+    background: #FFF5F5;
+    border-color: #E63946;
+
+    > i { color: #9C0006; }
+  }
+}
+
+.rework-banner-toys { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+
+.rework-banner-toy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #1A2B4A;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.8rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 50rem;
 }

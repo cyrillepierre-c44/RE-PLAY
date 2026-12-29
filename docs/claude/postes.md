@@ -74,8 +74,13 @@ Décisions de Cyrille (29/12/2026) :
   catégories sont cachés (`ToyPolicy::Scope`).
 - **On ne contrôle pas un jouet qu'on a valorisé** (`operator_id`), sauf chargé qualité et
   admin : il n'est ni proposé ni contrôlable.
-- **« Les NC avant tout »** ne bloque qu'au poste VALO ; aux autres postes, la liste « À
-  reprendre » rappelle de passer au poste VALO.
+- **« Les NC avant tout »** ne bloque qu'au poste VALO. **Aux autres postes, un bandeau sous
+  la barre du haut rappelle ses jouets refusés** (numéro, emplacement NC, rouge s'il y a du
+  retard ; `ApplicationHelper#rework_reminder`, `shared/_rework_banner`) : quel que soit le
+  poste où le management l'a affectée, la personne doit savoir qu'elle a des NC, sans pouvoir
+  les reprendre ailleurs qu'à la VALO ni bouton pour changer de poste (avis demandé par
+  Cyrille le 29/12/2026 « en responsable de production », puis validé). **Au TRI, pas de
+  liste de jouets** : le menu « Jouets » disparaît et `toys#index` renvoie aux caisses.
 - **Étape PRIX séparée**, même pour une personne qui a les deux postes (elle change de
   poste). Le contrôle accepte → statut `pricing` (« Prix à fixer », onglet violet) ; le poste
   PRIX (`toys#price`, `#confirm_price`, même écran que le contrôle, `QualityControl#price`)
@@ -145,8 +150,26 @@ QR code ; le QR code ne change pas quand le mot de passe change.
   connexion est retirée de la session (sinon boucle de déconnexion sur un serveur lancé
   avant l'ajout de `config/initializers/work_sessions.rb`).
 
+## Lot 5 — Procédures (branche `procedures-postes`)
+
+Décisions de Cyrille (29/12/2026) : six procédures (`PagesController::PROCEDURES`).
+
+- **« Me connecter »** (`connexion`, pour tous, en tête) : mot de passe ou QR code, choix du
+  poste, pastille, déconnexion automatique, catégories cochées ; une dernière partie sur la
+  matrice et les QR codes n'est affichée qu'au chargé qualité et à l'admin.
+- **« Prix »** (`prix`), à part de celle du contrôle qualité, qui ne parle plus de prix.
+- **Qui lit quoi** (`readable_procedure?`) : une procédure de poste se lit dès que le poste
+  est coché dans la matrice, quel que soit le poste du moment ; chargé qualité et admin
+  lisent tout ; le tableau de bord est pour eux seuls. Tant que `skills:seed` n'a pas tourné,
+  une personne sans case cochée ne voit que « Me connecter ».
+- Captures : `cx-*`, `prix-*`, `tb-postes` ajoutées ; dans `lib/demo/captures.mjs`,
+  `user: null` = personne n'est connecté, `post: false` = ne pas choisir de poste. La base
+  fictive a une contrôleuse (julie), un poste PRIX (hugo), theo à deux postes, un jouet
+  « Prix à fixer » et une matinée à plusieurs postes. Les connexions des captures créent
+  elles-mêmes des sessions de travail : les heures de la carte `tb-postes` en dépendent.
+- Non vérifié : l'impression PDF, dont l'affiche VALO d'une page A4 (une étape ajoutée).
+
 ## Suite
 
 - Temps de gamme et cibles pour le TRI, le contrôle et le prix : après chronométrage.
-- Lot 5 : procédures et captures (`bin/procedures-captures` ; la base fictive a déjà une
-  contrôleuse, julie, et un poste PRIX, hugo).
+- Note des nouveautés pour Enjoué, à écrire avant le déploiement.

@@ -17,9 +17,6 @@
           Jouets jetés
         <% elsif params[:filter] == "review" %>
           Contrôle qualité refusé : à reprendre en premier
-          <% if @rework_count.to_i.positive? && !current_user.can_valorise? && !current_user.lead? %>
-            <span class="rework-first-note"><i class="fa-solid fa-right-left" aria-hidden="true"></i> Pour reprendre un jouet, je passe au poste VALO (pastille en haut de l'écran).</span>
-          <% end %>
           <% if @blocking_count.to_i.positive? %>
             <span class="rework-first-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> Pas de nouveau jouet avant d'avoir repris <%= @blocking_count == 1 ? "ce jouet" : "ces #{@blocking_count} jouets" %>.</span>
           <% end %>

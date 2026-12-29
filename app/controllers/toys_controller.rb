@@ -15,6 +15,13 @@ class ToysController < ApplicationController
   #   moyenne seulement. Par exemple : 10"
 
   def index
+    # Au TRI, pas de liste de jouets : on arrive sur les caisses (y compris après la connexion,
+    # quand on venait d'être envoyé sur « À reprendre »). Le bandeau rappelle les NC.
+    if current_user.at?(:tri)
+      skip_policy_scope
+      return redirect_to(boxes_path)
+    end
+
     # includes/with_attached_photo : la vue lit toy.category et toy.photo pour
     # chaque carte — sans préchargement c'est 3 requêtes par jouet (N+1).
     base_scope = policy_scope(Toy).not_draft.includes(:category, :quality_checks).with_attached_photo
