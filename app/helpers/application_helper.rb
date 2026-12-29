@@ -93,7 +93,7 @@ module ApplicationHelper
   # siens (ou ceux qu'on lui a confiés) ; pour un admin, « les siens » = ceux sur lesquels il a agi.
   def split_drafts(drafts)
     drafts = drafts.to_a
-    return [drafts, []] unless current_user.admin?
+    return [drafts, []] unless current_user.lead?
 
     own_ids = Action.where(actionable_type: drafts.first.class.name, actionable_id: drafts.map(&:id), user: current_user)
                     .distinct.pluck(:actionable_id)

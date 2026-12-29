@@ -130,10 +130,10 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [540, 12.5], [QualitySetting.current.am_start, category.reload.gamme_minutes.to_f] # horaires dans le désordre : rien n'est enregistré
   end
 
-  test "volet qualité refusé à un employé" do
+  test "volet qualité : un employé n'a que le détail de ses propres chiffres, et pas les réglages" do
     sign_in create_user
     get dashboard_quality_detail_path
-    assert_redirected_to root_path
+    assert_response :success
     patch quality_setting_path, params: { quality_setting: { target_valo: 10 } }
     assert_equal 90, QualitySetting.current.target_valo
   end
@@ -172,11 +172,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "dashboard refusé à un employé (redirection, pas de 500)" do
+  test "tableau de bord d'un employé : ses résultats, pas le tableau complet" do
     sign_in create_user
     get dashboard_path
-    assert_redirected_to root_path
-    assert flash[:alert].present?
+    assert_response :success
+    assert_select "h1", /Mes résultats/
+    assert_select ".quality-saturation", count: 0
   end
 
   test "projet réservé à l'admin (et crée les leviers A-D à la volée)" do
@@ -216,5 +217,53 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get projet_path
     assert_redirected_to root_path
     assert flash[:alert].present?
+  end
+
+  test "mes résultats : hors chargé qualité et admin, chacun ne voit que ses propres performances" do
+    admin = create_user(admin: true)
+    zoe = create_user(email: "zoe.martin@example.com")
+    leo = create_user(email: "leo.petit@example.com")
+    box = create_box
+    [zoe, leo].each do |operator|
+      toy = create_toy(box: box, operator: operator)
+      touch(toy, operator)
+      QualityControl.new(toy, checker: admin).decide(outcome: "review", causes: %w[nettoyage],
+                                                     comment: "Sale chez #{operator.full_name}", nc_slot: 1)
+    end
+
+    sign_in zoe
+    get dashboard_path(period: "today")
+    assert_response :success
+    assert_select "h1", /Mes résultats/
+    assert_select ".my-results-tile", 4
+    assert_match "Sale chez Zoe Martin", response.body
+    assert_no_match(/Leo Petit|leo\.petit/, response.body)
+    assert_select ".quality-settings", count: 0 # ni réglages ni tableau complet
+
+    # la fenêtre de détail ne montre jamais une autre personne
+    get dashboard_quality_detail_path(period: "today", operator_id: leo.id)
+    assert_match "Sale chez Zoe Martin", response.body
+    assert_no_match(/Sale chez Leo Petit/, response.body)
+    get dashboard_export_csv_path
+    assert_response :redirect
+    patch quality_setting_path, params: { quality_setting: { target_valo: 10 } }
+    assert_not_equal 10, QualitySetting.current.target_valo
+  end
+
+  test "tableau de bord complet : chargé qualité oui, mais réglages et export réservés à l'admin" do
+    manager = create_user(post: "charge_qualite")
+    manager.update!(quality_manager: true)
+    sign_in manager
+    get dashboard_path
+    assert_response :success
+    assert_select "h1", /Tableau de bord/
+    get dashboard_export_csv_path
+    assert_response :redirect
+    patch quality_setting_path, params: { quality_setting: { target_valo: 10 } }
+    assert_not_equal 10, QualitySetting.current.target_valo
+
+    sign_in create_user(admin: true, post: "valo") # un admin qui aide à la VALO
+    get dashboard_path
+    assert_select "h1", /Mes résultats/
   end
 end

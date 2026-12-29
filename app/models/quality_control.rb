@@ -11,8 +11,13 @@
 #
 # Le contrôle ne touche pas aux six critères du jouet : ils restent ce que
 # l'opérateur a saisi. Ce que le contrôleur a vu, ce sont les causes du refus
-# ou du rebut. La mise en vente exige le vrai prix du jouet (`real_price`) ;
-# `price` reste le prix suggéré par l'IA.
+# ou du rebut.
+#
+# Étape PRIX séparée (29/12/2026) : le contrôle n'écrit plus le prix. Un jouet accepté
+# passe « Prix à fixer » (`pricing`) ; le poste PRIX fixe le vrai prix (`#price`,
+# `real_price` obligatoire — `price` reste le prix suggéré par l'IA) et le jouet est mis
+# en vente, ou il le refuse (`stage: "prix"`) : même parcours qu'un refus du contrôle,
+# le jouet retourne chez le valoriste et le refus compte pour lui.
 #
 # Tout refus (1er tour : jouet renvoyé à l'opérateur ; 2e tour : jouet à
 # arbitrer) exige l'emplacement de l'étagère des non-conformités où le
@@ -28,10 +33,14 @@ class QualityControl
 
   attr_reader :toy, :check
 
-  def initialize(toy, checker:)
+  # stage : "cq" (contrôle qualité, arbitrage) ou "prix" (poste PRIX).
+  def initialize(toy, checker:, stage: "cq")
     @toy = toy
     @checker = checker
+    @stage = stage
   end
+
+  def prix? = @stage == "prix"
 
   # Tour du prochain contrôle : on compte les REFUS déjà reçus, pas les contrôles.
   # Le 2e tour est celui qui suit un refus et une reprise par l'opérateur. Un jouet
@@ -53,6 +62,10 @@ class QualityControl
       add_error("Un jouet à arbitrer ne peut plus être renvoyé en revalorisation.")
       return false
     end
+    return add_error("Le poste PRIX fixe le prix ou refuse le jouet.") && false if prix? && decision != "refused"
+
+    # Accepté : le jouet attend son prix (un jouet déjà en vente y reste, simple correction).
+    status = "pricing" if decision == "accepted" && !toy.market?
 
     current_round = round
     status = "arbitrage" if decision == "refused" && current_round == 2
@@ -73,10 +86,6 @@ class QualityControl
         add_error("Emplacement à choisir : où le jouet est posé sur l'étagère (NC 1 à NC #{QualitySetting.current.nc_slots})")
         saved = false
       end
-      if status == "market" && toy.real_price.blank?
-        add_error("Le vrai prix du jouet est obligatoire pour la mise en vente")
-        saved = false
-      end
       raise ActiveRecord::Rollback unless saved
 
       toy.quality_checks.unresolved.update_all(resolved_at: Time.current) if record
@@ -85,6 +94,19 @@ class QualityControl
     end
     toy.quality_checks.reset if record
     toy.errors.empty?
+  end
+
+  # Poste PRIX : fixe le vrai prix et met le jouet en vente (ou corrige le prix d'un
+  # jouet déjà en vente).
+  def price(real_price:)
+    return add_error("Ce jouet n'attend pas de prix.") && false unless toy.pricing? || toy.market?
+
+    toy.assign_attributes(real_price: real_price, status: "market", priced_by: @checker, priced_at: Time.current)
+    toy.valid?
+    add_error("Le vrai prix du jouet est obligatoire pour la mise en vente") if toy.real_price.blank? && toy.errors[:real_price].empty?
+    return false if toy.errors.any?
+
+    toy.save!
   end
 
   # ── Le contrôleur s'est trompé ──────────────────────────────────────────
@@ -135,7 +157,9 @@ class QualityControl
       back_to_review = reopened.where(reworked_at: nil).exists?
       reopened.update_all(resolved_at: nil)
       note = [toy.operator_note.presence || @check.operator_comment, "#{@checker.full_name} : #{comment}"]
-      toy.update!(status: back_to_review ? "review" : "pending", operator_note: note.compact.join("\n"))
+      # Un refus du poste PRIX annulé : le jouet attend de nouveau son prix.
+      back = @check.stage == "prix" ? "pricing" : "pending"
+      toy.update!(status: back_to_review ? "review" : back, operator_note: note.compact.join("\n"))
       @check.destroy!
     end
     toy.quality_checks.reset
@@ -148,7 +172,7 @@ class QualityControl
     # QualityCheck.new (et non toy.quality_checks.build) : un contrôle refusé à la
     # validation ne doit pas rester accroché à l'historique affiché du jouet.
     QualityCheck.new(
-      toy: toy, round: current_round, decision: decision, checker: @checker, operator_id: toy.operator_id,
+      toy: toy, round: current_round, decision: decision, checker: @checker, operator_id: toy.operator_id, stage: @stage,
       causes: %w[refused discarded].include?(decision) ? Array(causes).compact_blank : [],
       cq_comment: comment.to_s.strip.presence, operator_comment: toy.operator_note.presence
     )

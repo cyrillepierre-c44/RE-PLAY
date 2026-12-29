@@ -8,17 +8,20 @@ class Toy < ApplicationRecord
   # assignee : la personne à qui un admin a confié le jouet (opérateur absent).
   belongs_to :operator, class_name: "User", optional: true
   belongs_to :assignee, class_name: "User", optional: true
+  # priced_by : la personne du poste PRIX qui a fixé le vrai prix (priced_at : quand).
+  belongs_to :priced_by, class_name: "User", optional: true
   # `:purge_later` (et non `:destroy`) est la valeur qui déclenche réellement
   # la suppression du fichier stocké (Cloudinary) quand le jouet est détruit ;
   # `:destroy` supprime seulement la ligne d'attachement et laissait le fichier
   # orphelin sur Cloudinary.
   has_one_attached :photo, dependent: :purge_later
-  # Statuts : draft (brouillon) → pending (en attente de CQ) → market (prêt à la
-  # vente). review = CQ refusé, à reprendre par l'opérateur ; arbitrage = refusé
-  # une 2e fois, un admin doit choisir la destination. Destinations finales en
-  # plus de market : vrac (pièces pour compléter d'autres jouets), don, suppr (rebut).
+  # Statuts : draft (brouillon) → pending (en attente de CQ) → pricing (accepté au
+  # contrôle, prix à fixer par le poste PRIX) → market (prêt à la vente).
+  # review = CQ refusé, à reprendre par l'opérateur ; arbitrage = refusé une 2e fois,
+  # le chargé qualité ou un admin choisit la destination. Destinations finales en plus
+  # de market : vrac (pièces pour compléter d'autres jouets), don, suppr (rebut).
   enum :status, { pending: "pending", market: "market", suppr: "suppr", review: "review", draft: "draft",
-                  arbitrage: "arbitrage", vrac: "vrac", don: "don" }
+                  arbitrage: "arbitrage", vrac: "vrac", don: "don", pricing: "pricing" }
   include Draftable
 
   # Message posé dans admin_comment quand l'estimation IA est impossible (image refusée par

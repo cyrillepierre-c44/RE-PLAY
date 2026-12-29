@@ -5,9 +5,16 @@ Rails.application.routes.draw do
       patch :disable
       patch :enable
       patch :toggle_admin
+      patch :toggle_quality_manager
+      get :skills
+      patch :skills, action: :toggle_skill
     end
   end
   root to: "pages#home"
+
+  # Choix du poste à la connexion, et changement de poste en cours de journée
+  get "poste", to: "work_sessions#new", as: :post_choice
+  post "poste", to: "work_sessions#create"
   
   resources :boxes, only: [:index, :show, :new, :create, :edit, :update] do
     resources :toys, only: [:new, :create] do
@@ -26,6 +33,8 @@ Rails.application.routes.draw do
     member do
       get :verify
       patch :confirm_verify
+      get :price
+      patch :confirm_price
       get :edit_refusal
       patch :update_refusal
       delete :cancel_refusal

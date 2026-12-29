@@ -1,4 +1,5 @@
-<% content_for :title, "Contrôle qualité · Jouet J#{@toy.id} · RE-PLAY" %>
+<% prix = @control.prix? %>
+<% content_for :title, "#{prix ? 'Prix' : 'Contrôle qualité'} · Jouet J#{@toy.id} · RE-PLAY" %>
 
 <div class="container py-4">
   <div class="d-flex align-items-center justify-content-between mb-3">
@@ -11,11 +12,15 @@
 
   <div class="verify-header mb-3">
     <h1 class="toy-show-title">
-      <i class="fa-solid fa-magnifying-glass me-2"></i>Contrôle qualité
+      <% if prix %>
+        <i class="fa-solid fa-tag me-2"></i>Prix
+      <% else %>
+        <i class="fa-solid fa-magnifying-glass me-2"></i>Contrôle qualité
+      <% end %>
     </h1>
   </div>
 
-  <%= simple_form_for(@toy, url: confirm_verify_toy_path(@toy), method: :patch, html: { data: { controller: "cq-decision" } }) do |f| %>
+  <%= simple_form_for(@toy, url: prix ? confirm_price_toy_path(@toy) : confirm_verify_toy_path(@toy), method: :patch, html: { data: { controller: "cq-decision" } }) do |f| %>
 
     <div class="row g-3">
 
@@ -48,8 +53,8 @@
           <% end %>
         </div>
 
-        <%# Catégorie %>
-        <div class="mb-2">
+        <%# Catégorie (le poste PRIX ne la change pas) %>
+        <div class="mb-2" <%= "hidden" if prix %>>
           <%= f.association :category,
               label: false,
               prompt: "Catégorie…",
@@ -57,7 +62,9 @@
               input_html: { class: "form-select verify-select" } %>
         </div>
 
-        <%# Vrai prix (à saisir par le contrôle) + prix suggéré par l'IA (figé, pour comparer) %>
+        <%# Vrai prix (à saisir par le poste PRIX) + prix suggéré par l'IA (figé, pour comparer).
+            Le contrôle qualité ne voit pas de prix : il accepte ou refuse. %>
+        <% if prix %>
         <div class="row g-2 mb-3">
           <div class="col-6">
             <label for="toy_real_price" class="verify-field-label"><i class="fa-solid fa-tag" aria-hidden="true"></i> Vrai prix du jouet</label>
@@ -71,6 +78,7 @@
             <div class="form-control verify-input verify-input--frozen <%= 'is-empty' if @toy.price.nil? %>"><%= euros(@toy.price) || "Pas de prix" %></div>
           </div>
         </div>
+        <% end %>
 
         <% input = @quality_input || { causes: [], comment: nil, nc_slot: nil } %>
         <% round = @control.round %>
@@ -89,8 +97,12 @@
 
         <div class="quality-round mb-3">
           <div class="quality-round-title">
-            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            <%= round == QualityCheck::ARBITRATION_ROUND ? "Arbitrage : 2 refus, où va ce jouet ?" : "#{round == 1 ? '1er' : '2e'} tour" %>
+            <i class="fa-solid <%= prix ? 'fa-tag' : 'fa-magnifying-glass' %>" aria-hidden="true"></i>
+            <% if prix %>
+              Prix à fixer
+            <% else %>
+              <%= round == QualityCheck::ARBITRATION_ROUND ? "Arbitrage : 2 refus, où va ce jouet ?" : "#{round == 1 ? '1er' : '2e'} tour" %>
+            <% end %>
           </div>
 
           <%# Note de l'opérateur pour ce tour — lecture seule %>
@@ -102,20 +114,24 @@
 
           <label for="cq_comment_field" class="quality-round-label mt-2">
             <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-            Commentaire du contrôle qualité ·
-            <%= @control.comment_required_to_accept? ? "obligatoire" : "obligatoire sauf mise en vente" %>
+            <% if prix %>
+              Commentaire du poste PRIX · obligatoire pour refuser
+            <% else %>
+              Commentaire du contrôle qualité ·
+              <%= @control.comment_required_to_accept? ? "obligatoire" : "obligatoire pour refuser ou jeter" %>
+            <% end %>
           </label>
           <%= text_area_tag "quality[comment]", input[:comment],
                 id: "cq_comment_field", rows: 3, class: "form-control verify-input",
-                placeholder: "Vide — à remplir par le contrôle qualité",
+                placeholder: prix ? "Vide — à remplir pour refuser" : "Vide — à remplir par le contrôle qualité",
                 data: { cq_decision_target: "pageComment" } %>
         </div>
 
         <%# Boutons décision. Refuser et Jeter ouvrent la fenêtre des problèmes détectés. %>
         <div class="verify-decisions">
           <%= button_tag name: :status, value: "market", class: "verify-btn verify-btn-market" do %>
-            <i class="fa-solid fa-store"></i>
-            <span><%= @toy.arbitrage? ? "Vendre en l'état" : "Mise en vente" %></span>
+            <i class="fa-solid <%= prix ? 'fa-store' : 'fa-check' %>"></i>
+            <span><%= prix ? "Mise en vente" : (@toy.arbitrage? ? "Vendre en l'état" : (@toy.market? ? "Enregistrer" : "Accepter")) %></span>
           <% end %>
           <% unless @toy.arbitrage? %>
             <button type="button" class="verify-btn verify-btn-review" data-bs-toggle="modal" data-bs-target="#cqDecisionModal"
@@ -124,11 +140,13 @@
               <span><%= round == 2 ? "Refuser (2e fois)" : "Revaloriser" %></span>
             </button>
           <% end %>
-          <button type="button" class="verify-btn verify-btn-suppr" data-bs-toggle="modal" data-bs-target="#cqDecisionModal"
-                  data-action="cq-decision#open" data-cq-decision-mode-param="suppr">
-            <i class="fa-solid fa-trash"></i>
-            <span>Jeter</span>
-          </button>
+          <% unless prix %>
+            <button type="button" class="verify-btn verify-btn-suppr" data-bs-toggle="modal" data-bs-target="#cqDecisionModal"
+                    data-action="cq-decision#open" data-cq-decision-mode-param="suppr">
+              <i class="fa-solid fa-trash"></i>
+              <span>Jeter</span>
+            </button>
+          <% end %>
         </div>
 
         <%# Fenêtre « problèmes détectés » : seulement au refus ou au rebut %>
@@ -173,9 +191,11 @@
                     <i class="fa-solid fa-check me-1"></i>Confirmer le refus
                   <% end %>
                 <% end %>
-                <%= button_tag name: :status, value: "suppr", class: "btn btn-sm cq-decision-confirm cq-decision-confirm--suppr", hidden: true,
-                      data: { cq_decision_target: "confirm forSuppr" } do %>
-                  <i class="fa-solid fa-check me-1"></i>Confirmer : jeter
+                <% unless prix %>
+                  <%= button_tag name: :status, value: "suppr", class: "btn btn-sm cq-decision-confirm cq-decision-confirm--suppr", hidden: true,
+                        data: { cq_decision_target: "confirm forSuppr" } do %>
+                    <i class="fa-solid fa-check me-1"></i>Confirmer : jeter
+                  <% end %>
                 <% end %>
               </div>
             </div>

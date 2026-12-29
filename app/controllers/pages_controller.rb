@@ -33,14 +33,14 @@ class PagesController < ApplicationController
 
   def procedures
     authorize :page, :onboarding?
-    @procedures = PROCEDURES.reject { |_, procedure| procedure[:admin] && !current_user.admin? }
+    @procedures = PROCEDURES.reject { |slug, procedure| procedure[:admin] && !policy(:page).public_send(procedure_right(slug)) }
   end
 
   def procedure
     return redirect_to(procedure_path("valorisation"), status: :moved_permanently) if params[:slug] == "operateur" # ancien nom
 
     procedure = PROCEDURES[params[:slug]] or raise ActiveRecord::RecordNotFound
-    authorize :page, procedure[:admin] ? :dashboard? : :onboarding?
+    authorize :page, procedure[:admin] ? procedure_right(params[:slug]) : :onboarding?
     render "pages/procedures/#{procedure[:template]}"
   end
 
@@ -125,6 +125,8 @@ class PagesController < ApplicationController
   end
 
   def dashboard
+    return my_results unless policy(:page).dashboard?
+
     authorize :page, :dashboard?
     @period      = params[:period].presence || "prev_day"
     @type_filter = params[:type].presence
@@ -141,7 +143,15 @@ class PagesController < ApplicationController
   # Détail d'un chiffre du volet qualité (clic sur une barre, un point, une case) :
   # liste des jouets avec les commentaires du CQ et de l'opérateur, dans un turbo-frame.
   def quality_detail
-    authorize :page, :dashboard?
+    if policy(:page).dashboard?
+      authorize :page, :dashboard?
+    else
+      # Hors chargé qualité et admin : seulement ses propres chiffres.
+      authorize :page, :my_results?
+      params[:operator_id] = current_user.id.to_s
+      params[:scope] = nil unless params[:scope] == "saturation"
+      %i[cause sorter_id week lost chart].each { |key| params.delete(key) }
+    end
     @period = params[:period].presence || "prev_day"
     @quality = QualityDashboard.new(period_range)
     if params[:scope] == "saturation" # saturation d'une personne, jour après jour
@@ -176,6 +186,26 @@ class PagesController < ApplicationController
   helper_method :period_label
 
   private
+
+  # « Mes résultats » : ce que voit une personne qui n'est ni chargé qualité ni admin à la
+  # place du tableau de bord — ses propres performances, jamais celles des autres
+  # (demandé par Cyrille le 29/12/2026).
+  def my_results
+    authorize :page, :my_results?
+    @period = params[:period].presence || "week"
+    @quality = QualityDashboard.new(period_range)
+    @row = @quality.operator_rows.find { |row| row[:id] == current_user.id }
+    @productivity = Productivity.new(period_range)
+    @person = @productivity.person(current_user.id)
+    params[:operator_id] = current_user.id.to_s # la liste des refus s'en sert pour son message « rien à reprendre »
+    @title, @rows = @quality.detail({ operator_id: current_user.id.to_s })
+    @title = "Mes refus de la période et ce que j'ai à reprendre"
+    render :my_results
+  end
+
+  # Droit demandé par une procédure réservée : celle du contrôle qualité à ceux qui
+  # contrôlent, celle du tableau de bord à ceux qui le voient en entier.
+  def procedure_right(slug) = slug == "controle-qualite" ? :control_procedure? : :dashboard?
 
   def filtered_actions
     scope = Action.where(created_at: period_range)

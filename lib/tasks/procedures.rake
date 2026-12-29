@@ -43,6 +43,14 @@ namespace :procedures do
     camille, nadia, karim, lucas = %w[camille nadia karim lucas].map { |name| user.call(name) }
     sorters = %w[ines theo].map { |name| user.call(name) }
     operators = [camille, nadia, karim, lucas]
+    # Matrice de compétences : les valoristes à la VALO, le TRI au TRI, pour toutes les
+    # catégories ; julie contrôle, hugo fixe les prix (les droits suivent le poste tenu).
+    julie, hugo = %w[julie hugo].map { |name| user.call(name) }
+    { operators => "valo", sorters => "tri", [julie] => "cq", [hugo] => "prix" }.each do |people, post|
+      people.product(Skill.categories).each do |person, category|
+        person.skills.create!(category: category, post: post) if Skill.offered?(category, post)
+      end
+    end
 
     box = lambda do |category, creator, at|
       record = Box.create!(category: category, status: "pending", nb_toys: rng.rand(8..20), created_at: at, updated_at: at,
