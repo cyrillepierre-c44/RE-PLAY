@@ -33,6 +33,8 @@ cochent la matrice et gèrent les comptes ; nommer un admin ou un chargé qualit
 l'admin. Cocher écrit dans le journal Rails, **pas** dans `actions` (toute action compte comme
 une demi-journée payée dans `Productivity`). Reprise : `bin/rails skills:seed` (TRI et VALO
 pour tous, CQ et PRIX pour les anciens admins, Sarah chargée qualité ; ne décoche jamais).
+Les anciens admins qui ne restent pas admin, et Sarah, **perdent la case « Admin »** dans la
+même transaction que leurs cases cochées (`test/lib/skills_seed_test.rb`).
 
 ## Lot 2 — Choix du poste et déconnexion automatique (pull request #141)
 
