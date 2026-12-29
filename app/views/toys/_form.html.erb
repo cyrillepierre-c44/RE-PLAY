@@ -66,7 +66,7 @@
     <%# Caisse « Grosses pièces », « Lego & Playmobil » ou de construction d'avant le découpage :
         rien de présélectionné, l'opérateur choisit (la catégorie est obligatoire : `belongs_to`). %>
     <%= f.association :category, label: false, prompt: "Catégorie…",
-        collection: Category.for_toys,
+        collection: Category.for_toys.where(current_user.chief? ? {} : (current_user.category_ids_for("valo")&.then { |ids| { id: ids } } || {})).or(Category.where(id: @toy.category_id_was)),
         selected: @toy.category_id || @box&.toy_category&.id,
         input_html: { class: "form-select verify-select" } %>
   </div>
@@ -115,7 +115,7 @@
   <%= render "toys/quality_history", toy: @toy if past_checks.any? %>
 
   <%# Note vocale — opérateurs non-admin uniquement %>
-  <% unless current_user.admin? %>
+  <% if current_user.at?(:valo) %>
     <div class="vocal-section mb-3" data-controller="voice-recorder">
       <div class="vocal-header">
         <span class="vocal-label">

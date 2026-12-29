@@ -37,6 +37,11 @@
         </div>
       <% end %>
 
+      <%= link_to qr_login_path, class: "qr-login-hint" do %>
+        <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+        <span>J'ai un QR code : je le vise avec l'appareil photo de mon téléphone.</span>
+      <% end %>
+
       <div class="auth-links">
         <% if devise_mapping.recoverable? && controller_name != 'passwords' && controller_name != 'registrations' %>
           <%= link_to "Mot de passe oublié ?", new_password_path(resource_name) %><br>

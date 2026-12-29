@@ -18,29 +18,37 @@ class PagesController < ApplicationController
   def enjoue
   end
 
-  # Procédures consultables dans l'appli et imprimables en PDF. `admin: true` =
-  # réservée aux administrateurs (contrôle qualité, tableau de bord).
+  # Procédures consultables dans l'appli et imprimables en PDF. `post:` = procédure d'un
+  # poste : lisible par qui a ce poste coché dans sa matrice, quel que soit son poste du
+  # moment ; `lead: true` = chargé qualité et admin seulement ; sinon pour tous. Le chargé
+  # qualité et l'admin lisent tout (décidé par Cyrille le 29/12/2026).
   PROCEDURES = {
-    "tri" => { title: "Tri", icon: "fa-boxes-stacked", admin: false, template: "tri",
+    "connexion" => { title: "Me connecter", icon: "fa-right-to-bracket", template: "connexion",
+                     summary: "Mot de passe ou QR code, choisir mon poste, déconnexion automatique." },
+    "tri" => { title: "Tri", icon: "fa-boxes-stacked", post: "tri", template: "tri",
                summary: "Ce qu'on met dans une caisse, la créer, l'étiqueter, la récupérer vide." },
-    "valorisation" => { title: "Valorisation", icon: "fa-hands-holding-child", admin: false, template: "valorisation",
+    "valorisation" => { title: "Valorisation", icon: "fa-hands-holding-child", post: "valo", template: "valorisation",
                         summary: "Reprendre un jouet refusé, écarter un jouet, jouets à terminer." },
-    "controle-qualite" => { title: "Contrôle qualité", icon: "fa-magnifying-glass", admin: true, template: "controle_qualite",
-                            summary: "Causes, commentaires, 2e tour, arbitrage, réattribution." },
-    "tableau-de-bord" => { title: "Tableau de bord", icon: "fa-chart-bar", admin: true, template: "tableau_de_bord",
+    "controle-qualite" => { title: "Contrôle qualité", icon: "fa-magnifying-glass", post: "cq", template: "controle_qualite",
+                            summary: "Accepter ou refuser, causes, 2e tour, arbitrage, réattribution." },
+    "prix" => { title: "Prix", icon: "fa-tag", post: "prix", template: "prix",
+                summary: "La liste « Prix à fixer », fixer le prix, refuser un jouet." },
+    "tableau-de-bord" => { title: "Tableau de bord", icon: "fa-chart-bar", lead: true, template: "tableau_de_bord",
                            summary: "Lire les indicateurs, aller au détail, régler les objectifs." }
   }.freeze
 
   def procedures
     authorize :page, :onboarding?
-    @procedures = PROCEDURES.reject { |_, procedure| procedure[:admin] && !current_user.admin? }
+    @procedures = PROCEDURES.select { |_, procedure| readable_procedure?(procedure) }
   end
 
   def procedure
     return redirect_to(procedure_path("valorisation"), status: :moved_permanently) if params[:slug] == "operateur" # ancien nom
 
     procedure = PROCEDURES[params[:slug]] or raise ActiveRecord::RecordNotFound
-    authorize :page, procedure[:admin] ? :dashboard? : :onboarding?
+    authorize :page, :onboarding?
+    raise Pundit::NotAuthorizedError unless readable_procedure?(procedure)
+
     render "pages/procedures/#{procedure[:template]}"
   end
 
@@ -125,6 +133,8 @@ class PagesController < ApplicationController
   end
 
   def dashboard
+    return my_results unless policy(:page).dashboard?
+
     authorize :page, :dashboard?
     @period      = params[:period].presence || "prev_day"
     @type_filter = params[:type].presence
@@ -141,7 +151,15 @@ class PagesController < ApplicationController
   # Détail d'un chiffre du volet qualité (clic sur une barre, un point, une case) :
   # liste des jouets avec les commentaires du CQ et de l'opérateur, dans un turbo-frame.
   def quality_detail
-    authorize :page, :dashboard?
+    if policy(:page).dashboard?
+      authorize :page, :dashboard?
+    else
+      # Hors chargé qualité et admin : seulement ses propres chiffres.
+      authorize :page, :my_results?
+      params[:operator_id] = current_user.id.to_s
+      params[:scope] = nil unless params[:scope] == "saturation"
+      %i[cause sorter_id week lost chart].each { |key| params.delete(key) }
+    end
     @period = params[:period].presence || "prev_day"
     @quality = QualityDashboard.new(period_range)
     if params[:scope] == "saturation" # saturation d'une personne, jour après jour
@@ -176,6 +194,28 @@ class PagesController < ApplicationController
   helper_method :period_label
 
   private
+
+  # « Mes résultats » : ce que voit une personne qui n'est ni chargé qualité ni admin à la
+  # place du tableau de bord — ses propres performances, jamais celles des autres
+  # (demandé par Cyrille le 29/12/2026).
+  def my_results
+    authorize :page, :my_results?
+    @period = params[:period].presence || "week"
+    @quality = QualityDashboard.new(period_range)
+    @row = @quality.operator_rows.find { |row| row[:id] == current_user.id }
+    @productivity = Productivity.new(period_range)
+    @person = @productivity.person(current_user.id)
+    params[:operator_id] = current_user.id.to_s # la liste des refus s'en sert pour son message « rien à reprendre »
+    @title, @rows = @quality.detail({ operator_id: current_user.id.to_s })
+    @title = "Mes refus de la période et ce que j'ai à reprendre"
+    render :my_results
+  end
+
+  def readable_procedure?(procedure)
+    return true if current_user.admin? || current_user.quality_manager?
+
+    procedure[:post] ? current_user.posts.include?(procedure[:post]) : !procedure[:lead]
+  end
 
   def filtered_actions
     scope = Action.where(created_at: period_range)

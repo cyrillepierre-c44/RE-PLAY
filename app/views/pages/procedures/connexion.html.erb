@@ -1,0 +1,148 @@
+<% content_for :title, "Procédure connexion · RE-PLAY" %>
+<% setting = QualitySetting.current %>
+<% hhmm = ->(name) { setting.public_send("#{name}_time").sub(":", "h") } %>
+
+<div class="container py-4 procedure-page">
+  <%= render "pages/procedures/header", title: "Me connecter et choisir mon poste", icon: "fa-right-to-bracket",
+        intro: "Je me connecte avec mon mot de passe ou avec mon QR code, puis je choisis le poste que je tiens. RE-PLAY me montre les écrans de ce poste." %>
+
+  <section class="procedure-step">
+    <span class="procedure-num">1</span>
+    <div>
+      <h2>Deux façons de me connecter</h2>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/cx-connexion.jpg", alt: "Page de connexion : adresse e-mail, mot de passe, bouton Se connecter et, dessous, le rappel du QR code", loading: "lazy" %>
+        <figcaption>La page de connexion</figcaption>
+      </figure>
+      <p><i class="fa-solid fa-key text-coral" aria-hidden="true"></i> <strong>Avec mon mot de passe</strong> : j'écris mon adresse e-mail et mon mot de passe, puis je touche « Se connecter ».</p>
+      <p><i class="fa-solid fa-qrcode text-coral" aria-hidden="true"></i> <strong>Avec mon QR code</strong> : voir l'étape 2. Je n'ai rien à écrire.</p>
+      <p>Les deux marchent toujours : je choisis ce qui est le plus simple pour moi.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">2</span>
+    <div>
+      <h2>Me connecter avec mon QR code</h2>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/cx-qr.jpg", alt: "Page « Connexion par QR code » : j'ouvre l'appareil photo, je vise mon QR code, je touche le lien", loading: "lazy" %>
+        <figcaption>Les trois gestes</figcaption>
+      </figure>
+      <ol class="procedure-list">
+        <li>J'ouvre l'<strong>appareil photo</strong> <i class="fa-solid fa-camera" aria-hidden="true"></i> de mon téléphone.</li>
+        <li>Je <strong>vise mon QR code</strong> <i class="fa-solid fa-qrcode" aria-hidden="true"></i>, celui qui porte mon prénom et mon nom.</li>
+        <li>Je <strong>touche le lien</strong> qui s'affiche : RE-PLAY s'ouvre, je suis connecté.</li>
+      </ol>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Mon QR code ne change pas quand je change mon mot de passe.</p>
+      <p class="procedure-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> <strong>Mon QR code est à moi.</strong> Je ne le prête pas : il ouvre mon compte sans mot de passe. S'il est perdu ou abîmé, je le dis tout de suite au chargé qualité : il m'en fait un nouveau, et l'ancien ne marche plus.</p>
+      <p>Les comptes administrateur n'ont pas de QR code : ils se connectent avec leur mot de passe.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">3</span>
+    <div>
+      <h2>Je choisis mon poste</h2>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/cx-poste.jpg", alt: "Fenêtre « Je choisis mon poste » : un gros bouton de couleur par poste", loading: "lazy" %>
+        <figcaption>Un bouton par poste que je sais tenir</figcaption>
+      </figure>
+      <p>Après la connexion, RE-PLAY me demande à quel poste je suis. Je touche le bouton de mon poste :</p>
+      <p>
+        <% Skill::POSTS.each do |post, (label, icon)| %>
+          <span class="procedure-pill post-choice-pill post-choice-pill--<%= post %>"><i class="fa-solid <%= icon %>" aria-hidden="true"></i> <%= label %></span>
+        <% end %>
+      </p>
+      <ul class="procedure-list">
+        <li>Je ne vois que les postes <strong>cochés pour moi</strong> par le chargé qualité.</li>
+        <li>Si je n'ai qu'un seul poste, RE-PLAY ne me demande rien : je suis à ce poste.</li>
+        <li>Chaque poste a <strong>ses écrans</strong> : au TRI je crée des caisses (je n'ai pas la liste des jouets), à la VALO je sors des jouets, au contrôle qualité je contrôle, au PRIX je fixe les prix.</li>
+      </ul>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Je choisis le poste où je suis <strong>vraiment</strong> : RE-PLAY compte mon temps de travail poste par poste.</p>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/cx-nc.jpg", alt: "Au poste TRI, un bandeau en haut de l'écran : 1 jouet à reprendre, son numéro et sa place sur l'étagère", loading: "lazy" %>
+        <figcaption>Le rappel de mes jouets refusés</figcaption>
+      </figure>
+      <p><i class="fa-solid fa-triangle-exclamation text-coral" aria-hidden="true"></i> <strong>Mes jouets refusés, à tous les postes.</strong> Si le contrôle a refusé un de mes jouets, un bandeau me le rappelle en haut de l'écran, avec son numéro et sa place sur l'étagère. Je le reprends quand je suis au poste <strong>VALO</strong>. S'il est <strong>en retard</strong> (bandeau rouge), je préviens le chargé qualité.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">4</span>
+    <div>
+      <h2>Changer de poste dans la journée</h2>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/cx-pastille.jpg", alt: "Haut de l'écran : la pastille de couleur de mon poste, à côté de mon compte", loading: "lazy" %>
+        <figcaption>La pastille de mon poste, en haut de l'écran</figcaption>
+      </figure>
+      <p>En haut de l'écran, une <strong>pastille de couleur</strong> montre mon poste. Si je change de poste, je la touche et je choisis le nouveau poste.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">5</span>
+    <div>
+      <h2>La déconnexion automatique de <%= hhmm.(:am_cutoff) %> et de <%= hhmm.(:pm_cutoff) %></h2>
+      <p>À <strong><%= hhmm.(:am_cutoff) %></strong> et à <strong><%= hhmm.(:pm_cutoff) %></strong>, RE-PLAY déconnecte tout le monde.</p>
+      <ul class="procedure-list">
+        <li>Quand je reprends le travail, je me <strong>reconnecte</strong> et je <strong>choisis mon poste</strong>.</li>
+        <li>Si j'étais en train de remplir une fiche à ce moment-là, je peux encore l'enregistrer. La déconnexion arrive à la page suivante.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">6</span>
+    <div>
+      <h2>Mes catégories de jouets</h2>
+      <p>Pour chaque poste, je travaille sur les <strong>catégories de jouets cochées pour moi</strong>.</p>
+      <ul class="procedure-list">
+        <li><strong>TRI</strong> : je crée des caisses de ces catégories.</li>
+        <li><strong>VALO</strong> : je vois les caisses de ces catégories.</li>
+        <li><strong>Contrôle qualité</strong> et <strong>PRIX</strong> : je vois les jouets de ces catégories.</li>
+      </ul>
+      <p>Pour apprendre une nouvelle catégorie ou un nouveau poste, je demande au chargé qualité.</p>
+    </div>
+  </section>
+
+  <% if current_user.admin? || current_user.quality_manager? %>
+    <section class="procedure-step">
+      <span class="procedure-num">7</span>
+      <div>
+        <h2>Pour le chargé qualité et l'administrateur : la matrice de compétences</h2>
+        <figure class="procedure-shot procedure-shot--phone">
+          <%= image_tag "procedures/cx-matrice.jpg", alt: "Matrice de compétences d'une personne : les catégories en lignes, les postes TRI, VALO, contrôle qualité et PRIX en colonnes, des cases vertes cochées", loading: "lazy" %>
+          <figcaption>La matrice d'une personne</figcaption>
+        </figure>
+        <p>Dans <strong>Comptes</strong> <i class="fa-solid fa-users" aria-hidden="true"></i>, touchez les pastilles de postes d'une personne pour ouvrir sa matrice.</p>
+        <ul class="procedure-list">
+          <li>Une case cochée ouvre <strong>ce poste, pour cette catégorie</strong>. Touchez le nom d'un poste pour cocher ou décocher toute la colonne.</li>
+          <li>Dès qu'une case est cochée dans la colonne d'un poste, ce poste est proposé à la personne à la connexion.</li>
+          <li>Une personne <strong>sans aucune case cochée</strong> ne peut que regarder ses jouets.</li>
+          <li>Le chargé qualité et l'administrateur ont tous les postes et toutes les catégories, sans rien cocher. À un poste d'atelier, ils n'ont que les écrans de ce poste : ils reviennent à leur poste par la pastille.</li>
+        </ul>
+        <h3>Les QR codes</h3>
+        <figure class="procedure-shot procedure-shot--phone">
+          <%= image_tag "procedures/cx-comptes.jpg", alt: "Liste des comptes : pour chaque personne ses postes, la pastille QR code, et en haut le bouton pour créer les cartes QR code manquantes", loading: "lazy" %>
+          <figcaption>Comptes : postes et QR codes</figcaption>
+        </figure>
+        <p>Chaque QR code s'imprime sur une <strong>carte</strong> au nom de la personne. Une page A4 en portrait porte <%= User::QR_CARDS_PER_PAGE %> cartes de 4,8 cm, avec des pointillés pour la découpe. Réglages d'impression : A4, portrait, taille réelle (100 %), sans marges. On plastifie la page, puis on découpe les cartes.</p>
+        <table class="procedure-table">
+          <thead><tr><th scope="col">Situation</th><th scope="col">Ce qu'il faut faire</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Lancement</th><td>Dans <strong>Comptes</strong>, le bouton du haut <strong>« Créer et imprimer les cartes QR code manquantes »</strong> fait d'un coup les cartes de toutes les personnes qui n'en ont pas, sauf les administrateurs et le chargé qualité.</td></tr>
+            <tr><th scope="row">Nouvel employé</th><td>1. Créez son compte avec le bouton <i class="fa-solid fa-plus" aria-hidden="true"></i>. 2. Cochez ses postes et ses catégories dans sa matrice. 3. Touchez sa pastille <i class="fa-solid fa-qrcode" aria-hidden="true"></i> « Pas de QR code », puis <strong>« Créer le QR code et l'imprimer »</strong> : sa carte sort seule, au même format. S'il y a plusieurs nouveaux, le bouton du haut fait toutes leurs cartes sur une page.</td></tr>
+            <tr><th scope="row">Carte perdue ou abîmée</th><td>Touchez la pastille <i class="fa-solid fa-qrcode" aria-hidden="true"></i> de la personne, puis <strong>« Refaire le QR code et l'imprimer »</strong>. L'ancienne carte <strong>ne marche plus</strong> dès cet instant.</td></tr>
+            <tr><th scope="row">Départ d'une personne</th><td>Désactivez son compte : sa carte et son mot de passe ne marchent plus. Récupérez la carte si possible.</td></tr>
+            <tr><th scope="row">Tout réimprimer</th><td>Le lien <strong>« Tout refaire et réimprimer »</strong> refait toutes les cartes : toutes les anciennes cessent de marcher, il faut les redistribuer. À garder pour un vrai besoin.</td></tr>
+          </tbody>
+        </table>
+        <ul class="procedure-list">
+          <li><strong>Imprimez tout de suite</strong> : un QR code n'est affiché qu'une fois, à sa création. Si la page est fermée sans impression, ou si l'impression rate, refaites-le.</li>
+          <li>En attendant sa carte, la personne se connecte avec son mot de passe.</li>
+          <li>Pas de QR code pour un compte administrateur. La carte du chargé qualité n'est pas dans la planche : elle se fait depuis sa page, si besoin.</li>
+        </ul>
+      </div>
+    </section>
+  <% end %>
+</div>

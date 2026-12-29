@@ -1,0 +1,25 @@
+<% content_for :title, "Mon poste · RE-PLAY" %>
+
+<div class="container py-4">
+  <div class="post-choice">
+    <h1 class="post-choice-title">Bonjour <%= current_user.full_name.split.first %></h1>
+    <p class="post-choice-question">
+      <i class="fa-solid fa-hand-pointer me-1" aria-hidden="true"></i>
+      <%= @current ? "Je change de poste" : "Je choisis mon poste" %>
+    </p>
+
+    <div class="post-choice-grid">
+      <% @posts.each do |post| %>
+        <%= button_to post_choice_path, params: { post: post },
+              class: "post-choice-btn post-choice-btn--#{post} #{'is-current' if post == @current}",
+              form: { data: { turbo: false } } do %>
+          <i class="fa-solid <%= WorkSession.icon(post) %>" aria-hidden="true"></i>
+          <span><%= WorkSession.label(post) %></span>
+          <% if post == @current %>
+            <small><i class="fa-solid fa-check me-1" aria-hidden="true"></i>poste actuel</small>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>
