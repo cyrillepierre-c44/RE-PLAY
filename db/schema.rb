@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -334,6 +334,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
   end
 
+  create_table "work_sessions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "ended_at"
+    t.string "post", null: false
+    t.datetime "started_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "started_at"], name: "index_work_sessions_on_user_id_and_started_at"
+  end
+
   add_foreign_key "actions", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
@@ -348,4 +358,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   add_foreign_key "toys", "categories"
   add_foreign_key "toys", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "toys", "users", column: "operator_id", on_delete: :nullify
+  add_foreign_key "work_sessions", "users", on_delete: :cascade
 end

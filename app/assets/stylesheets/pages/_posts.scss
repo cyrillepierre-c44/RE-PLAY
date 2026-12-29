@@ -1,0 +1,78 @@
+// Choix du poste à la connexion (/poste) et pastille du poste dans la barre du haut.
+// Une couleur par poste, la même partout.
+$post-colors: (
+  "tri": #E8590C,
+  "valo": #2E9E4F,
+  "cq": #1D4ED8,
+  "prix": #7C3AED,
+  "charge_qualite": #0F766E,
+  "admin": #1A2B4A
+);
+
+.post-choice {
+  max-width: 520px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.post-choice-title {
+  font-size: 1.8rem;
+  color: #1A2B4A;
+  margin-bottom: 0.25rem;
+}
+
+.post-choice-question {
+  color: #6B7280;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+}
+
+.post-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+
+  form { margin: 0; }
+}
+
+.post-choice-btn {
+  width: 100%;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-radius: 1.25rem;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.15;
+  box-shadow: 0 6px 18px rgba(26, 43, 74, 0.18);
+
+  > i { font-size: 2.4rem; }
+  small { font-size: 0.72rem; font-weight: 700; opacity: 0.95; }
+
+  &.is-current { outline: 4px solid #FFB347; outline-offset: 2px; }
+  &:active { transform: scale(0.98); }
+}
+
+@each $post, $color in $post-colors {
+  .post-choice-btn--#{$post} { background: $color; }
+
+  .navbar-replay .post-chip--#{$post} {
+    background: $color;
+    border-color: $color;
+    color: #fff;
+  }
+}
+
+.navbar-replay .post-chip {
+  padding: 0.35rem 0.75rem;
+  min-height: calc(28px + 0.7rem);
+  font-size: 0.75rem;
+  font-weight: 800;
+}

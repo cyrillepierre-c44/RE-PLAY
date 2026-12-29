@@ -11,6 +11,10 @@ Rails.application.routes.draw do
     end
   end
   root to: "pages#home"
+
+  # Choix du poste à la connexion, et changement de poste en cours de journée
+  get "poste", to: "work_sessions#new", as: :post_choice
+  post "poste", to: "work_sessions#create"
   
   resources :boxes, only: [:index, :show, :new, :create, :edit, :update] do
     resources :toys, only: [:new, :create] do

@@ -38,6 +38,13 @@
     <%# User chip (toujours visible) %>
     <div class="navbar-nav-right">
       <% if user_signed_in? %>
+        <% if current_work_session %>
+          <%= link_to post_choice_path, class: "user-chip post-chip post-chip--#{current_work_session.post} me-1",
+                title: "Mon poste : #{WorkSession.label(current_work_session.post)} — changer de poste" do %>
+            <i class="fa-solid <%= WorkSession.icon(current_work_session.post) %>" aria-hidden="true"></i>
+            <span class="d-none d-sm-inline"><%= WorkSession.label(current_work_session.post) %></span>
+          <% end %>
+        <% end %>
         <div class="dropdown">
           <a href="#" class="user-chip" id="userDropdown"
              data-bs-toggle="dropdown" data-bs-auto-close="outside"
