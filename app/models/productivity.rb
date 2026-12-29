@@ -14,10 +14,20 @@
 # prolongée jusqu'au dernier enregistrement s'il tombe entre la fin et la déconnexion automatique,
 # moins la pause. On valorise ainsi le travail sur le temps pour lequel la personne est payée.
 #
-# Limites connues : l'appli ne sait pas à quel poste est la personne. Une demi-journée passée au tri
-# ou au contrôle qualité compte en entier au dénominateur (réglé plus tard par les fonctions au
-# login) ; une absence sur une partie de la demi-journée aussi. Le temps payé n'est connu que par
-# demi-journée : il n'y a pas de saturation par catégorie, seulement la répartition du temps produit.
+# Postes (lot 4, décidé par Cyrille le 29/12/2026) : dès qu'une personne a choisi un poste
+# dans la journée (WorkSession), la demi-journée payée reste entière — quelle que soit l'heure
+# de connexion — mais se partage entre les postes tenus, au prorata du temps passé à chacun ;
+# seule la part du poste VALO va au dénominateur de la saturation. Une demi-journée où un poste
+# a été choisi compte même sans rien enregistrer ; une demi-journée sans poste choisi ne compte
+# pas. Les jours sans aucune session (avant la mise en place des postes, personne sans case
+# cochée) gardent l'ancienne règle : demi-journée entière dès qu'il y a une action.
+# TRI, contrôle qualité et PRIX n'ont pas de temps de gamme : `post_rows` donne des volumes par
+# heure, sans cible.
+#
+# Limites connues : une absence sur une partie de la demi-journée compte au dénominateur. Un
+# admin qui valorise depuis le poste ADMIN produit sans temps payé à la VALO. Le temps payé
+# n'est connu que par demi-journée : pas de saturation par catégorie, seulement la répartition
+# du temps produit.
 class Productivity
   Series = QualityDashboard::Series
   REWORK = "rework".freeze
@@ -32,6 +42,34 @@ class Productivity
   end
 
   def target = setting.target_saturation
+
+  # Postes sans temps de gamme : clé => [ce qu'on compte, ce qu'on précise à côté].
+  VOLUME_POSTS = { "tri" => ["caisses", "jouets annoncés"], "cq" => ["jouets contrôlés", "refusés"],
+                   "prix" => ["prix fixés", "refusés au PRIX"] }.freeze
+
+  # TRI, contrôle qualité, PRIX : par poste, une ligne par personne — temps payé au poste,
+  # volume, volume par heure. { poste => { rows: [...], total: {...} } }, postes sans rien omis.
+  def post_rows
+    @post_rows ||= VOLUME_POSTS.keys.filter_map do |post|
+      volumes = post_volumes(post)
+      minutes = Hash.new(0.0)
+      post_minutes.each { |(user_id, _), by_post| minutes[user_id] += by_post[post].to_f }
+      ids = (volumes.keys | minutes.select { |_, value| value.positive? }.keys)
+      next if ids.empty?
+
+      rows = ids.map { |id| post_row(names[id] || "?", minutes[id], *volumes.fetch(id, [0, 0])).merge(id: id) }
+      total = post_row("Ensemble", rows.sum { |row| row[:minutes] }, rows.sum { |row| row[:count] }, rows.sum { |row| row[:extra] })
+      # Le « par heure » de l'ensemble ne prend que les volumes dont le temps au poste est connu.
+      timed = rows.select { |row| row[:minutes].positive? }
+      total[:per_hour] = post_row("", total[:minutes], timed.sum { |row| row[:count] }, 0)[:per_hour]
+      [post, { rows: rows.sort_by { |row| [-row[:count], row[:name]] }, total: total }]
+    end.to_h
+  end
+
+  # Les lignes d'une seule personne : { poste => ligne }.
+  def person_posts(user_id)
+    post_rows.filter_map { |post, data| (row = data[:rows].find { |r| r[:id] == user_id.to_i }) && [post, row] }.to_h
+  end
 
   # Une ligne par personne qui a produit sur la période, de la plus haute saturation à la plus basse.
   def rows
@@ -87,6 +125,47 @@ class Productivity
 
   def saturation(produced, paid) = paid.to_f.positive? ? (produced * 100.0 / paid).round : nil
 
+  # { [user_id, date] => { poste => minutes payées } }, rempli avec `cells`.
+  def post_minutes
+    cells
+    @post_minutes
+  end
+
+  def post_row(name, minutes, count, extra)
+    { name: name, minutes: minutes.round, count: count, extra: extra,
+      per_hour: (minutes.round.positive? ? (count * 60.0 / minutes).round(1) : nil) }
+  end
+
+  # { user_id => [volume, précision] } du poste sur la période.
+  def post_volumes(post)
+    case post
+    when "tri"
+      boxes = Box.not_draft.where(created_at: range).pluck(:id, :nb_toys).to_h
+      creators = Action.where(actionable_type: "Box", actionable_id: boxes.keys)
+                       .select("DISTINCT ON (actionable_id) actionable_id, user_id")
+                       .order("actionable_id, created_at ASC, id ASC").to_h { |action| [action.actionable_id, action.user_id] }
+      boxes.group_by { |id, _| creators[id] }.except(nil).transform_values { |list| [list.size, list.sum { |_, toys| toys.to_i }] }
+    when "cq"
+      QualityCheck.where(created_at: range, stage: "cq").where.not(checker_id: nil).pluck(:checker_id, :decision)
+                  .group_by(&:first).transform_values { |list| [list.size, list.count { |_, decision| decision == "refused" }] }
+    else
+      priced = Toy.where(priced_at: range).where.not(priced_by_id: nil).group(:priced_by_id).count
+      refused = QualityCheck.refused.where(created_at: range, stage: "prix").where.not(checker_id: nil).group(:checker_id).count
+      (priced.keys | refused.keys).to_h { |id| [id, [priced[id].to_i + refused[id].to_i, refused[id].to_i]] }
+    end
+  end
+
+  # Temps passé à chaque poste par demi-journée : { [user_id, date, :am|:pm] => { poste => secondes } }.
+  # Une session ne traverse jamais une déconnexion automatique ; celle du matin commence avant.
+  def session_seconds
+    now = Time.current
+    WorkSession.where(started_at: range).each_with_object(Hash.new { |hash, key| hash[key] = Hash.new(0.0) }) do |session, sum|
+      local = session.started_at.in_time_zone
+      half = (local.hour * 60) + local.min < setting.am_cutoff ? :am : :pm
+      sum[[session.user_id, local.to_date, half]][session.post] += [[session.ends_at, now].min - session.started_at, 1].max
+    end
+  end
+
   def total(days)
     produced = days.sum { |day| day[:produced] }
     paid = days.sum { |day| day[:paid] }
@@ -126,7 +205,7 @@ class Productivity
   end
 
   def names
-    @names ||= User.where(id: cells.keys.map(&:first).uniq).pluck(:id, :email).to_h { |id, email| [id, email.split("@").first] }
+    @names ||= User.pluck(:id, :email).to_h { |id, email| [id, email.split("@").first] }
   end
 
   # { [user_id, date] => { paid:, produced:, segments: { famille => minutes }, toys:, reworks:, discarded:,
@@ -179,8 +258,27 @@ class Productivity
         add.call(cells[stamp.call(user_id, at)], REWORK, gamme.call(category_id).last * setting.rework_percent / 100.0, :reworks,
                  label.call(category_id))
       end
-      stamps.each { |(user_id, date, half), minutes| cells[[user_id, date]][:paid] += paid_minutes(half, minutes.max) }
+      share_paid_time(cells, stamps)
+      cells.reject! { |_, day| day[:paid].zero? && day[:produced].zero? }
       cells
+    end
+  end
+
+  # Temps payé de chaque demi-journée : partagé entre les postes tenus dès que la personne a
+  # choisi un poste ce jour-là (seule la part VALO va à la saturation), entier sinon.
+  def share_paid_time(cells, stamps)
+    sessions = session_seconds
+    with_posts = sessions.keys.to_set { |user_id, date, _| [user_id, date] }
+    @post_minutes = Hash.new { |hash, key| hash[key] = Hash.new(0.0) }
+    (stamps.keys | sessions.keys).each do |key|
+      user_id, date, half = key
+      paid = paid_minutes(half, stamps.fetch(key, []).max.to_i)
+      next cells[[user_id, date]][:paid] += paid unless with_posts.include?([user_id, date])
+      next unless sessions.key?(key) # un poste a été choisi ce jour-là, mais pas cette demi-journée
+
+      whole = sessions[key].values.sum
+      sessions[key].each { |post, seconds| @post_minutes[[user_id, date]][post] += paid * seconds / whole }
+      cells[[user_id, date]][:paid] += (paid * sessions[key]["valo"].to_f / whole).round
     end
   end
 

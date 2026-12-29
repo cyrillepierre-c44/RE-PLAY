@@ -41,6 +41,7 @@
     </header>
 
     <main id="main-content">
+      <%= render "shared/rework_banner" unless devise_controller? %>
       <%= yield %>
     </main>
 

@@ -2,7 +2,7 @@ require "test_helper"
 
 class BoxesControllerTest < ActionDispatch::IntegrationTest
   setup do
-    @user = create_user
+    @user = create_user(post: "tri")
     @box  = create_box
   end
 
@@ -177,14 +177,16 @@ class BoxesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "un jouet en brouillon ne bloque pas la suppression de la caisse et disparaît avec elle" do
-    sign_in @user
+    sign_in @user, post: "valo"
     touch(@box, @user)
     get new_box_toy_path(@box)
+    sign_in @user, post: "tri"
     assert_difference("Toy.count", -1) { delete box_path(@box) }
     assert @box.reload.suppr?
   end
 
   test "création d'une caisse Grosses pièces" do
+    mixed_category
     sign_in @user
     assert_difference("Box.count", 1) do
       post boxes_path, params: { box: { category_id: mixed_category.id } }
@@ -200,5 +202,33 @@ class BoxesControllerTest < ActionDispatch::IntegrationTest
     get box_path(box)
     assert_response :success
     assert_includes response.body, "À choisir"
+  end
+
+  test "blocage par catégorie au TRI : pas de caisse pour une catégorie non cochée" do
+    sign_in @user
+    closed = Category.create!(name: "Puzzle") # créée après : pas dans sa matrice
+    assert_no_difference("Box.count") { post boxes_path, params: { new_flow: true, box: { category_id: closed.id } } }
+    assert_response :unprocessable_entity
+    assert_match "ne vous est pas ouverte", response.body
+
+    get new_box_path
+    assert_select "select#box_category_id option", text: "Puzzle", count: 0
+  end
+
+  test "un valoriste ne crée pas de caisse et ne voit que les caisses de ses catégories" do
+    closed_box = create_box(category: Category.create!(name: "Puzzle"))
+    valoriste = create_user
+    sign_in valoriste # TRI et VALO cochés pour les catégories du moment
+    valoriste.skills.where(category: closed_box.category).destroy_all
+
+    get new_box_path
+    assert_redirected_to root_path
+    get boxes_path
+    assert_select "a[href='#{box_path(@box)}']"
+    assert_select "a[href='#{box_path(closed_box)}']", count: 0
+    get new_box_toy_path(closed_box)
+    assert_redirected_to boxes_path
+    assert_match "ne vous est pas ouverte", flash[:alert]
+    assert_empty closed_box.toys
   end
 end

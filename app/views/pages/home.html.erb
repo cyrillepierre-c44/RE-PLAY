@@ -20,6 +20,7 @@
 <% if user_signed_in? %>
   <div class="container mt-4 mb-5">
     <div class="row g-3">
+      <% if policy(Box).new? %>
       <div class="col-6 col-md-3 d-flex">
         <%= link_to new_box_path, class: "quick-action-card" do %>
           <div class="quick-action-icon icon-new">
@@ -28,6 +29,7 @@
           <span class="quick-action-label">Nouvelle caisse</span>
         <% end %>
       </div>
+      <% end %>
       <div class="col-6 col-md-3 d-flex">
         <%= link_to boxes_path, class: "quick-action-card" do %>
           <div class="quick-action-icon icon-boxes">
@@ -36,6 +38,7 @@
           <span class="quick-action-label">Voir les caisses</span>
         <% end %>
       </div>
+      <% if toys_menu? %>
       <div class="col-6 col-md-3 d-flex">
         <%= link_to toys_path, class: "quick-action-card" do %>
           <div class="quick-action-icon icon-toys">
@@ -44,6 +47,8 @@
           <span class="quick-action-label">Voir les jouets</span>
         <% end %>
       </div>
+      <% end %>
+      <% if current_user.can_control? %>
       <div class="col-6 col-md-3 d-flex">
         <%= link_to toys_path(filter: "waiting"), class: "quick-action-card" do %>
           <div class="quick-action-icon icon-verify">
@@ -52,7 +57,8 @@
           <span class="quick-action-label">Jouets à contrôler</span>
         <% end %>
       </div>
-      <% if current_user.admin? %>
+      <% end %>
+      <% if current_user.chief? %>
         <div class="col-6 col-md-3 d-flex">
           <%= link_to projet_path, class: "quick-action-card" do %>
             <div class="quick-action-icon icon-projet">

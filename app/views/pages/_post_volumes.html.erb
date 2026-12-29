@@ -1,0 +1,39 @@
+<%# TRI, contrôle qualité, PRIX : temps payé au poste et volumes par heure, sans cible — Productivity#post_rows. %>
+<% rows = productivity.post_rows %>
+<div class="detail-card p-4 mb-3 quality-card quality-posts">
+  <h3 class="quality-h3">TRI, contrôle qualité et PRIX : volumes par heure</h3>
+  <p class="quality-sub">Temps payé passé à chaque poste (la demi-journée est partagée entre les postes tenus) et ce qui y a été fait. Pas de cible : ces postes n'ont pas encore de temps de gamme.</p>
+  <% if rows.empty? %>
+    <p class="quality-empty mb-0">Rien à ces postes sur la période.</p>
+  <% else %>
+    <% rows.each do |post, data| %>
+      <% count_label, extra_label = Productivity::VOLUME_POSTS[post] %>
+      <h4 class="quality-post-title post-<%= post %>"><i class="fa-solid <%= WorkSession.icon(post) %>" aria-hidden="true"></i> <%= WorkSession.label(post) %></h4>
+      <div class="table-responsive mb-3">
+        <table class="quality-table quality-table--posts">
+          <thead>
+            <tr>
+              <th scope="col">Personne</th>
+              <th scope="col" class="text-end">Temps au poste</th>
+              <th scope="col" class="text-end"><%= count_label.capitalize %></th>
+              <th scope="col" class="text-end">Par heure</th>
+              <th scope="col" class="text-end"><%= extra_label.capitalize %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% (data[:rows] + [data[:total]]).each do |row| %>
+              <tr class="<%= 'quality-post-total' unless row[:id] %>">
+                <th scope="row"><%= row[:name] %></th>
+                <td class="text-end"><%= row[:minutes].positive? ? duration_label(row[:minutes]) : "–" %></td>
+                <td class="text-end fw-bold"><%= row[:count] %></td>
+                <td class="text-end"><%= row[:per_hour] ? number_with_delimiter(row[:per_hour], separator: ",") : "–" %></td>
+                <td class="text-end"><%= row[:extra] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+    <p class="quality-hint mb-0">« – » : le temps au poste n'est pas connu (jours d'avant le choix du poste à la connexion) ; le « par heure » de l'ensemble ne compte alors que les autres lignes.</p>
+  <% end %>
+</div>

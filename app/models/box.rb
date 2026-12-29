@@ -40,6 +40,22 @@ class Box < ApplicationRecord
   # 21/12/2026 — 29 caisses en cours ce jour-là ; la règle s'éteint quand elles sont vides).
   CONSTRUCTION_SPLIT_AT = Time.zone.local(2026, 12, 22)
 
+  # Caisses où la personne peut sortir un jouet à son poste VALO : celles de ses catégories
+  # cochées, plus celles qui ne donnent pas de catégorie au jouet (« Grosses pièces »,
+  # catégorie retirée, construction d'avant le découpage) — là, c'est le formulaire du
+  # jouet qui ne propose que ses catégories.
+  scope :open_to, lambda { |user|
+    ids = user.category_ids_for("valo")
+    next all if ids.nil?
+
+    construction = Category.all.select { |category| Category.family_key(category.name) == "construction" }.map(&:id)
+    where(category_id: ids)
+      .or(where(category_id: Category.where(mixed: true).or(Category.where(retired: true)).select(:id)))
+      .or(where(category_id: construction).where(created_at: ...CONSTRUCTION_SPLIT_AT))
+  }
+
+  def open_to?(user) = toy_category.nil? || user.open_category?(category, "valo")
+
   def toy_category
     category unless category&.mixed? || category&.retired? || before_construction_split?
   end

@@ -18,6 +18,19 @@ class UserPolicyTest < ActiveSupport::TestCase
     assert_not UserPolicy.new(@employee, @employee).disable?
   end
 
+  test "chargé qualité : gère les comptes et la matrice, ne nomme ni admin ni chargé qualité" do
+    manager = create_user(post: "charge_qualite")
+    manager.update!(quality_manager: true)
+    assert UserPolicy.new(manager, @employee).skills?
+    assert UserPolicy.new(manager, @employee).toggle_skill?
+    assert UserPolicy.new(manager, @employee).disable?
+    assert_not UserPolicy.new(manager, @employee).toggle_admin?
+    assert_not UserPolicy.new(manager, @employee).toggle_quality_manager?
+    assert UserPolicy.new(@admin, @employee).toggle_quality_manager?
+    assert_not UserPolicy.new(@employee, @employee).skills?
+    assert_includes UserPolicy::Scope.new(manager, User.all).resolve, @employee
+  end
+
   test "scope : lève NotAuthorizedError pour un non-admin" do
     assert_raises(Pundit::NotAuthorizedError) do
       UserPolicy::Scope.new(@employee, User.all).resolve

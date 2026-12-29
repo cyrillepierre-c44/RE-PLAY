@@ -1,0 +1,28 @@
+<% content_for :title, "QR code de #{@user.full_name} · RE-PLAY" %>
+
+<div class="container py-4" style="max-width: 34rem;">
+  <%= link_to users_path, class: "btn-back-boxes mb-3", title: "Retour aux comptes" do %>
+    <i class="fa-solid fa-arrow-left"></i>
+  <% end %>
+  <h1 class="toy-show-title mb-3"><i class="fa-solid fa-qrcode me-2"></i>QR code de <%= @user.full_name %></h1>
+
+  <div class="detail-card p-4">
+    <% if @user.qr_code? %>
+      <p class="qr-state is-on"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> QR code créé le <%= l(@user.qr_created_at.to_date, format: "%d/%m/%Y") %>.</p>
+      <p>Le QR code ne peut pas être affiché une deuxième fois. Badge perdu ou abîmé : refaites-le, <strong>l'ancien ne marchera plus</strong>.</p>
+      <%= button_to qr_code_user_path(@user), class: "btn btn-primary btn-lg w-100 mb-2", form: { data: { turbo: false } } do %>
+        <i class="fa-solid fa-rotate me-1"></i>Refaire le QR code et l'imprimer
+      <% end %>
+      <%= button_to qr_code_user_path(@user), method: :delete, class: "btn btn-outline-danger w-100",
+            form: { data: { turbo_confirm: "Supprimer le QR code de #{@user.full_name} ? Il ne marchera plus." } } do %>
+        <i class="fa-solid fa-trash me-1"></i>Supprimer le QR code
+      <% end %>
+    <% else %>
+      <p class="qr-state"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Pas encore de QR code.</p>
+      <%= button_to qr_code_user_path(@user), class: "btn btn-primary btn-lg w-100", form: { data: { turbo: false } } do %>
+        <i class="fa-solid fa-qrcode me-1"></i>Créer le QR code et l'imprimer
+      <% end %>
+    <% end %>
+    <p class="quality-hint mt-3 mb-0">Le QR code connecte sans mot de passe. Il ne change pas quand la personne change son mot de passe, et le mot de passe marche toujours.</p>
+  </div>
+</div>

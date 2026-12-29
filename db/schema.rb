@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -99,6 +99,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.datetime "resolved_at"
     t.datetime "reworked_at"
     t.integer "round", null: false
+    t.string "stage", default: "cq", null: false
     t.bigint "toy_id", null: false
     t.datetime "updated_at", null: false
     t.index ["checker_id"], name: "index_quality_checks_on_checker_id"
@@ -126,6 +127,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.integer "target_tri", default: 95, null: false
     t.integer "target_valo", default: 90, null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "skills", force: :cascade do |t|
+    t.bigint "category_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "granted_by_id"
+    t.string "post", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["category_id"], name: "index_skills_on_category_id"
+    t.index ["granted_by_id"], name: "index_skills_on_granted_by_id"
+    t.index ["user_id", "category_id", "post"], name: "index_skills_on_user_id_and_category_id_and_post", unique: true
+    t.index ["user_id"], name: "index_skills_on_user_id"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -287,6 +301,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.text "operator_note"
     t.boolean "playable"
     t.decimal "price"
+    t.datetime "priced_at"
+    t.bigint "priced_by_id"
     t.decimal "real_price"
     t.boolean "safe", default: false
     t.boolean "sold", default: false, null: false
@@ -298,6 +314,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.index ["created_at"], name: "index_toys_on_created_at"
     t.index ["operator_id"], name: "index_toys_on_operator_id"
     t.index ["price"], name: "index_toys_on_price"
+    t.index ["priced_by_id"], name: "index_toys_on_priced_by_id"
     t.index ["sold"], name: "index_toys_on_sold"
     t.index ["status"], name: "index_toys_on_status"
   end
@@ -310,14 +327,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.string "encrypted_password", default: "", null: false
     t.integer "failed_attempts", default: 0, null: false
     t.datetime "locked_at"
+    t.datetime "qr_created_at"
+    t.string "qr_token_digest"
+    t.boolean "quality_manager", default: false, null: false
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
     t.string "unlock_token"
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["qr_token_digest"], name: "index_users_on_qr_token_digest", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
+  end
+
+  create_table "work_sessions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "ended_at"
+    t.string "post", null: false
+    t.datetime "started_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "started_at"], name: "index_work_sessions_on_user_id_and_started_at"
   end
 
   add_foreign_key "actions", "users"
@@ -327,8 +358,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
   add_foreign_key "quality_checks", "toys"
   add_foreign_key "quality_checks", "users", column: "checker_id", on_delete: :nullify
   add_foreign_key "quality_checks", "users", column: "operator_id", on_delete: :nullify
+  add_foreign_key "skills", "categories", on_delete: :cascade
+  add_foreign_key "skills", "users", column: "granted_by_id", on_delete: :nullify
+  add_foreign_key "skills", "users", on_delete: :cascade
   add_foreign_key "toys", "boxes"
   add_foreign_key "toys", "categories"
   add_foreign_key "toys", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "toys", "users", column: "operator_id", on_delete: :nullify
+  add_foreign_key "toys", "users", column: "priced_by_id", on_delete: :nullify
+  add_foreign_key "work_sessions", "users", on_delete: :cascade
 end
