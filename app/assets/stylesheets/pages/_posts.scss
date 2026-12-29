@@ -217,38 +217,76 @@ $post-colors: (
   p { flex: 1 1 16rem; margin: 0; color: #9C0006; }
 }
 
-.qr-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
+// Cartes QR code : une feuille = une page A4 en portrait, 4 colonnes × 6 rangées de
+// 48,5 × 46,8 mm (24 cartes), traits de coupe en pointillés. Mêmes mesures à l'écran et sur
+// le papier ; une carte seule (nouvel employé, carte refaite) a le même format.
+// Pas de classes Bootstrap sur la page : leurs marges « !important » ajoutaient des pages blanches à l'impression.
+.qr-badges-page { max-width: 220mm; margin: 0 auto; padding: 1.5rem 0.75rem; }
 
-.qr-badge {
+.qr-sheets { overflow-x: auto; }
+
+.qr-sheet {
+  box-sizing: border-box;
+  width: 210mm;
+  height: 296mm;
+  padding: 8mm;
+  margin: 0 auto 1rem;
   background: #fff;
-  border: 2px solid #1A2B4A;
-  border-radius: 1rem;
-  padding: 1rem;
-  text-align: center;
-  break-inside: avoid;
-
-  .qr-svg { width: 100%; max-width: 12rem; height: auto; }
+  box-shadow: 0 2px 12px rgba(26, 43, 74, 0.15);
+  display: grid;
+  grid-template-columns: repeat(4, 48.5mm);
+  grid-auto-rows: 46.6mm;
+  align-content: start;
 }
 
-.qr-badge-brand { font-weight: 900; color: #FF6B35; letter-spacing: 0.04em; }
-.qr-badge-name { font-size: 1.25rem; font-weight: 800; color: #1A2B4A; }
-.qr-badge-help { font-size: 0.78rem; color: #374151; margin-top: 0.25rem; }
+.qr-badge {
+  box-sizing: border-box;
+  border: 0.2mm dashed #9CA3AF;
+  padding: 1.2mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
+
+  .qr-svg { width: 30mm; height: 30mm; flex: none; }
+}
+
+.qr-badge-brand { font-size: 6.5pt; font-weight: 900; color: #FF6B35; letter-spacing: 0.04em; line-height: 1; }
+.qr-badge-name { font-size: 10pt; font-weight: 800; color: #1A2B4A; line-height: 1.1; }
 
 @media print {
-  .qr-badges-page {
-    padding: 10mm !important;
-    max-width: none;
-
-    .qr-badges-toolbar { display: none !important; }
-    .qr-badges { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
-  }
-
   body:has(.qr-badges-page) {
     background: #fff !important;
 
-    .navbar, .bottom-tab-bar, footer { display: none !important; }
+    .navbar, .bottom-tab-bar, footer, .flash-container { display: none !important; }
+    main { padding: 0 !important; margin: 0 !important; }
+  }
+
+  .qr-badges-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+
+    .qr-badges-toolbar { display: none !important; }
+    .qr-sheets { overflow: visible; }
+    .qr-sheet { margin: 0; box-shadow: none; height: 290mm; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .qr-sheet + .qr-sheet { break-before: page; }
   }
 }
+
+.qr-redo-btn {
+  border: 0;
+  background: none;
+  color: #6B7280;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.qr-missing-btn small { display: block; font-weight: 700; color: #6B7280; }
 
 // Rappel des non-conformités hors du poste VALO, sous la barre du haut.
 .rework-banner {

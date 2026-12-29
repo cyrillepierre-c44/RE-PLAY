@@ -55,12 +55,16 @@ class UsersController < ApplicationController
     redirect_to qr_code_user_path(@user), notice: "QR code supprimé : il ne marche plus.", status: :see_other
   end
 
-  # Planche de badges pour toutes les personnes actives qui n'ont pas encore de QR code.
+  # Planche de cartes à imprimer, plastifier et découper : les personnes actives qui n'ont pas
+  # encore de QR code, ou toutes avec `all=1` (les anciens QR codes ne marchent alors plus).
+  # Ni admin (pas de QR code) ni chargé qualité (sa carte se fait depuis sa page).
   def create_qr_codes
     authorize User, :qr_codes?
-    users = User.where(admin: false, disabled: false, qr_token_digest: nil).order(:email)
+    users = User.where(admin: false, quality_manager: false, disabled: false).order(:email)
+    users = users.where(qr_token_digest: nil) unless params[:all] == "1"
     @badges = users.map { |user| [user, user.create_qr_token!] }
-    Rails.logger.info("[QR code] #{current_user.email} a créé #{@badges.size} QR codes manquants")
+    kind = params[:all] == "1" ? "tous refaits" : "manquants"
+    Rails.logger.info("[QR code] #{current_user.email} a créé #{@badges.size} QR codes (#{kind})")
     return redirect_to users_path, notice: "Tout le monde a déjà son QR code.", status: :see_other if @badges.empty?
 
     render :qr_badges

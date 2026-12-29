@@ -8,10 +8,22 @@
     <% end %>
   </div>
 
-  <% missing = @users.count { |u| !u.admin? && !u.disabled? && !u.qr_code? } %>
-  <% if missing.positive? && policy(User).qr_codes? %>
-    <%= button_to qr_codes_users_path, class: "qr-missing-btn mb-3", form: { data: { turbo: false } } do %>
-      <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Créer et imprimer les <%= missing %> QR codes manquants
+  <%# Cartes QR code à imprimer (A4 portrait, à plastifier et découper) : ni admin ni chargé qualité. %>
+  <% if policy(User).qr_codes? %>
+    <% cards = @users.reject { |u| u.admin? || u.quality_manager? || u.disabled? } %>
+    <% missing = cards.count { |u| !u.qr_code? } %>
+    <% pages = ->(count) { (count / User::QR_CARDS_PER_PAGE.to_f).ceil } %>
+    <% if missing.positive? %>
+      <%= button_to qr_codes_users_path, class: "qr-missing-btn mb-2", form: { data: { turbo: false } } do %>
+        <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Créer et imprimer les <%= missing %> cartes QR code manquantes
+        <small><%= pages.(missing) %> page<%= 's' if pages.(missing) > 1 %> A4</small>
+      <% end %>
+    <% end %>
+    <% if cards.size > missing %>
+      <%= button_to qr_codes_users_path(all: 1), class: "qr-redo-btn mb-3", form: { data: { turbo: false } },
+            onclick: "return confirm('Refaire les #{cards.size} cartes QR code ? Les anciennes cartes ne marcheront plus : il faudra toutes les redistribuer.')" do %>
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Tout refaire et réimprimer (<%= cards.size %> cartes, <%= pages.(cards.size) %> page<%= 's' if pages.(cards.size) > 1 %> A4)
+      <% end %>
     <% end %>
   <% end %>
 

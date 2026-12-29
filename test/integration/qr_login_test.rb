@@ -83,20 +83,37 @@ class QrLoginTest < ActionDispatch::IntegrationTest
     assert_not @zoe.reload.qr_code?
   end
 
-  test "planche des QR codes manquants : seulement les comptes actifs sans QR code, hors admins" do
+  test "planche de cartes : comptes actifs sans QR code, hors admins et chargé qualité ; tout refaire annule les anciens" do
     leo = create_user(email: "leo.petit@example.com")
-    leo.create_qr_token!
+    old = leo.create_qr_token!
     gone = create_user(email: "parti@example.com")
     gone.update!(disabled: true)
+    manager = create_user(email: "sarah.qualite@example.com")
+    manager.update!(quality_manager: true)
     sign_in create_user(admin: true)
 
+    get users_path
+    assert_select ".qr-missing-btn", /les 1 cartes QR code manquantes/
     post qr_codes_users_path
     assert_response :success
+    assert_select ".qr-sheet", 1
     assert_select ".qr-badge-name", "Zoe Martin"
-    assert_select ".qr-badge-name", text: "Leo Petit", count: 0
-    assert_select ".qr-badge-name", text: "Parti", count: 0
+    assert_select ".qr-badge", 1 # ni Leo (déjà fait), ni le compte désactivé, ni l'admin, ni la chargée qualité
     assert_no_changes -> { leo.reload.qr_token_digest } do
       post qr_codes_users_path
+      assert_redirected_to users_path
     end
+
+    post qr_codes_users_path(all: 1)
+    assert_select ".qr-badge-name", "Leo Petit"
+    assert_select ".qr-badge", 2
+    assert_nil User.find_by_qr_token(old)
+
+    # 30 personnes de plus : 24 cartes par page A4, donc deux pages
+    30.times { |i| create_user(email: "personne#{i}.test@example.com") }
+    post qr_codes_users_path(all: 1)
+    assert_select ".qr-sheet", 2
+    assert_select ".qr-sheet:first-child .qr-badge", 24
+    assert_select ".qr-badge", 32
   end
 end

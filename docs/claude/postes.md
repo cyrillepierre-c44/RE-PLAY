@@ -143,8 +143,14 @@ QR code ; le QR code ne change pas quand le mot de passe change.
   compte désactivé ou verrouillé ne se connecte pas non plus.
 - **Créé, imprimé, refait ou supprimé par le chargé qualité ou l'admin** (`UserPolicy`) :
   page `/users/:id/qr_code`, badge `users/qr_badges` (formulaire sans Turbo : la réponse est
-  la page à imprimer), bouton « Créer et imprimer les N QR codes manquants » sur `/users`
-  pour le lancement. Trace dans le journal Rails, pas dans `actions`.
+  la page à imprimer), bouton « Créer et imprimer les N cartes QR code manquantes » sur
+  `/users` pour le lancement, lien « Tout refaire et réimprimer » (`all=1`, annule tous les
+  anciens). **Cartes à plastifier et découper** (demandé par Cyrille le 29/12/2026, qui les
+  imprime lui-même pour que le client les remette) : page A4 en portrait, 24 cartes par page
+  (`User::QR_CARDS_PER_PAGE`, 4 × 6 cartes de 48,5 × 46,6 mm, pointillés de coupe), une carte
+  seule au même format ; la planche ne contient ni admin ni chargé qualité (sa carte se fait
+  depuis sa page). Les cas (lancement, nouvel employé, carte perdue, départ) sont dans la
+  procédure « Me connecter ». Trace dans le journal Rails, pas dans `actions`.
 - Dessin : gem `rqrcode_core` (aucune dépendance), SVG fait par `ApplicationHelper#qr_svg`.
 - Correctif du lot 2 dans la même branche : après une déconnexion automatique, l'heure de
   connexion est retirée de la session (sinon boucle de déconnexion sur un serveur lancé

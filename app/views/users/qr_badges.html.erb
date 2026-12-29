@@ -1,22 +1,26 @@
-<% content_for :title, "QR codes à imprimer · RE-PLAY" %>
-<%# Badges à imprimer : la seule fois où les QR codes sont visibles (seule leur empreinte est en base). %>
+<% content_for :title, "Cartes QR code à imprimer · RE-PLAY" %>
+<%# Cartes à imprimer en A4 portrait, à plastifier et à découper : la seule fois où les QR codes
+    sont visibles (seule leur empreinte est en base). 24 cartes par page, une ou plusieurs pages. %>
 
-<div class="container py-4 qr-badges-page">
+<div class="qr-badges-page">
   <div class="qr-badges-toolbar">
     <%= link_to users_path, class: "btn-back-boxes", title: "Retour aux comptes" do %>
       <i class="fa-solid fa-arrow-left"></i>
     <% end %>
-    <p><strong>Imprimez maintenant.</strong> Cette page ne s'affiche qu'une fois : si vous la quittez sans imprimer, il faudra refaire <%= @badges.one? ? "le QR code" : "les QR codes" %>.</p>
-    <button type="button" class="btn btn-primary btn-lg" onclick="window.print()"><i class="fa-solid fa-print me-1"></i>Imprimer</button>
+    <p><strong>Imprimez maintenant</strong> (A4, portrait, taille réelle, sans marges). Cette page ne s'affiche qu'une fois : si vous la quittez sans imprimer, il faudra refaire <%= @badges.one? ? "le QR code" : "les QR codes" %>.</p>
+    <button type="button" class="btn btn-primary btn-lg" onclick="window.print()"><i class="fa-solid fa-print me-1"></i>Imprimer <%= @badges.size %> carte<%= 's' if @badges.size > 1 %></button>
   </div>
 
-  <div class="qr-badges">
-    <% @badges.each do |user, token| %>
-      <div class="qr-badge">
-        <div class="qr-badge-brand">RE-PLAY</div>
-        <%= qr_svg(qr_login_url(anchor: token), label: "QR code de #{user.full_name}") %>
-        <div class="qr-badge-name"><%= user.full_name %></div>
-        <div class="qr-badge-help"><i class="fa-solid fa-camera" aria-hidden="true"></i> Je vise ce QR code avec l'appareil photo de mon téléphone.</div>
+  <div class="qr-sheets">
+    <% @badges.each_slice(User::QR_CARDS_PER_PAGE) do |page| %>
+      <div class="qr-sheet">
+        <% page.each do |user, token| %>
+          <div class="qr-badge">
+            <div class="qr-badge-brand">RE-PLAY</div>
+            <%= qr_svg(qr_login_url(anchor: token), label: "QR code de #{user.full_name}") %>
+            <div class="qr-badge-name"><%= user.full_name %></div>
+          </div>
+        <% end %>
       </div>
     <% end %>
   </div>

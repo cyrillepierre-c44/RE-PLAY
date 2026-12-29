@@ -123,14 +123,24 @@
         </ul>
         <h3>Les QR codes</h3>
         <figure class="procedure-shot procedure-shot--phone">
-          <%= image_tag "procedures/cx-comptes.jpg", alt: "Liste des comptes : pour chaque personne ses postes, la pastille QR code, et en haut le bouton pour créer les QR codes manquants", loading: "lazy" %>
+          <%= image_tag "procedures/cx-comptes.jpg", alt: "Liste des comptes : pour chaque personne ses postes, la pastille QR code, et en haut le bouton pour créer les cartes QR code manquantes", loading: "lazy" %>
           <figcaption>Comptes : postes et QR codes</figcaption>
         </figure>
+        <p>Chaque QR code s'imprime sur une <strong>carte</strong> au nom de la personne. Une page A4 en portrait porte <%= User::QR_CARDS_PER_PAGE %> cartes de 4,8 cm, avec des pointillés pour la découpe. Réglages d'impression : A4, portrait, taille réelle (100 %), sans marges. On plastifie la page, puis on découpe les cartes.</p>
+        <table class="procedure-table">
+          <thead><tr><th scope="col">Situation</th><th scope="col">Ce qu'il faut faire</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Lancement</th><td>Dans <strong>Comptes</strong>, le bouton du haut <strong>« Créer et imprimer les cartes QR code manquantes »</strong> fait d'un coup les cartes de toutes les personnes qui n'en ont pas, sauf les administrateurs et le chargé qualité.</td></tr>
+            <tr><th scope="row">Nouvel employé</th><td>1. Créez son compte avec le bouton <i class="fa-solid fa-plus" aria-hidden="true"></i>. 2. Cochez ses postes et ses catégories dans sa matrice. 3. Touchez sa pastille <i class="fa-solid fa-qrcode" aria-hidden="true"></i> « Pas de QR code », puis <strong>« Créer le QR code et l'imprimer »</strong> : sa carte sort seule, au même format. S'il y a plusieurs nouveaux, le bouton du haut fait toutes leurs cartes sur une page.</td></tr>
+            <tr><th scope="row">Carte perdue ou abîmée</th><td>Touchez la pastille <i class="fa-solid fa-qrcode" aria-hidden="true"></i> de la personne, puis <strong>« Refaire le QR code et l'imprimer »</strong>. L'ancienne carte <strong>ne marche plus</strong> dès cet instant.</td></tr>
+            <tr><th scope="row">Départ d'une personne</th><td>Désactivez son compte : sa carte et son mot de passe ne marchent plus. Récupérez la carte si possible.</td></tr>
+            <tr><th scope="row">Tout réimprimer</th><td>Le lien <strong>« Tout refaire et réimprimer »</strong> refait toutes les cartes : toutes les anciennes cessent de marcher, il faut les redistribuer. À garder pour un vrai besoin.</td></tr>
+          </tbody>
+        </table>
         <ul class="procedure-list">
-          <li>Touchez la pastille <i class="fa-solid fa-qrcode" aria-hidden="true"></i> d'une personne pour <strong>créer</strong>, <strong>refaire</strong> ou <strong>supprimer</strong> son QR code. Le bouton du haut crée d'un coup ceux qui manquent.</li>
-          <li><strong>Imprimez tout de suite</strong> : le QR code n'est affiché qu'une fois. Si la page est fermée sans impression, refaites-le.</li>
-          <li>Refaire un QR code <strong>annule l'ancien</strong>. C'est ce qu'il faut faire pour un badge perdu.</li>
-          <li>Pas de QR code pour un compte administrateur. Un compte désactivé ne se connecte plus, ni par mot de passe ni par QR code.</li>
+          <li><strong>Imprimez tout de suite</strong> : un QR code n'est affiché qu'une fois, à sa création. Si la page est fermée sans impression, ou si l'impression rate, refaites-le.</li>
+          <li>En attendant sa carte, la personne se connecte avec son mot de passe.</li>
+          <li>Pas de QR code pour un compte administrateur. La carte du chargé qualité n'est pas dans la planche : elle se fait depuis sa page, si besoin.</li>
         </ul>
       </div>
     </section>

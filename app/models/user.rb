@@ -84,6 +84,9 @@ class User < ApplicationRecord
     user if user&.qr_allowed? && user.active_for_authentication?
   end
 
+  # Cartes QR code par page A4 en portrait (4 colonnes × 6 rangées de 48,5 × 46,8 mm).
+  QR_CARDS_PER_PAGE = 24
+
   def qr_allowed? = !admin?
   def qr_code? = qr_token_digest.present?
 
