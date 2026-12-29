@@ -14,8 +14,10 @@
         <% end %>
       </p>
     </div>
-    <%= link_to new_box_path, class: "btn-new-box", title: "Nouvelle caisse" do %>
-      <i class="fa-solid fa-plus"></i>
+    <% if policy(Box).new? %>
+      <%= link_to new_box_path, class: "btn-new-box", title: "Nouvelle caisse" do %>
+        <i class="fa-solid fa-plus"></i>
+      <% end %>
     <% end %>
   </div>
 
@@ -90,7 +92,7 @@
         <i class="fa-solid fa-boxes-stacked"></i>
       </div>
       <h3 style="color: #6B7280;">Aucune caisse ici</h3>
-      <% unless params[:filter] == 'suppr' %>
+      <% if params[:filter] != 'suppr' && policy(Box).new? %>
         <%= link_to new_box_path, class: "btn btn-primary mt-2" do %>
           <i class="fa-solid fa-plus me-1"></i>Nouvelle caisse
         <% end %>

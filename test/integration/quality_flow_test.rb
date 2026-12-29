@@ -7,6 +7,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     @operator = create_user
     @toy = create_toy(operator: @operator, operator_note: "Nettoyé au chiffon")
     touch(@toy, @operator)
+    grant_posts(@operator, "valo")
   end
 
   # L'emplacement NC part toujours du formulaire (la liste est dans la fenêtre) ;
@@ -14,6 +15,11 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
   def decide(toy, status, causes: [], comment: nil, real_price: "12", nc_slot: 3)
     patch confirm_verify_toy_path(toy),
           params: { status: status, quality: { causes: causes, comment: comment, nc_slot: nc_slot }, toy: { real_price: real_price } }
+  end
+
+  # Poste PRIX : fixe le vrai prix d'un jouet accepté (ou le refuse, avec `status: "review"`).
+  def set_price(toy, real_price = "12", **refusal)
+    patch confirm_price_toy_path(toy), params: { toy: { real_price: real_price } }.merge(refusal)
   end
 
   test "refus du 1er tour : emplacement NC obligatoire, affiché à l'opérateur, libéré au retraitement" do
@@ -76,11 +82,14 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_equal 6, QualitySetting.current.nc_slots
   end
 
-  test "1er tour : mise en vente sans commentaire = bon du 1er coup" do
+  test "1er tour : accepté sans commentaire = bon du 1er coup, le jouet attend son prix" do
     sign_in @admin
+    get verify_toy_path(@toy)
+    assert_select "input[name='toy[real_price]']", count: 0 # le contrôle ne fixe plus le prix
     decide(@toy, "market")
     assert_redirected_to toys_path
-    assert @toy.reload.market?
+    assert @toy.reload.pricing?
+    assert_nil @toy.real_price, "un prix envoyé au contrôle est ignoré"
     check = @toy.quality_checks.sole
     assert_equal [1, "accepted", "Nettoyé au chiffon"], [check.round, check.decision, check.operator_comment]
     assert_equal @operator, check.operator
@@ -90,21 +99,28 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
   test "mise en vente refusée sans le vrai prix du jouet ; le prix de l'IA n'est pas modifié" do
     @toy.update_columns(price: 8)
     sign_in @admin
-    decide(@toy, "market", real_price: "")
+    decide(@toy, "market")
+    get price_toy_path(@toy)
+    assert_select "form[action='#{confirm_price_toy_path(@toy)}'] input[name='toy[real_price]']"
+    assert_select ".verify-btn-suppr", count: 0 # le poste PRIX ne jette pas
+    set_price(@toy, "")
     assert_response :unprocessable_entity
     assert_select ".alert", text: /vrai prix du jouet est obligatoire/
-    decide(@toy, "market", real_price: "beaucoup")
+    set_price(@toy, "beaucoup")
     assert_response :unprocessable_entity
     assert_select "input[name='toy[real_price]'][value=beaucoup]" # la saisie est conservée
-    assert @toy.reload.pending?
-    assert_empty @toy.quality_checks
+    assert @toy.reload.pricing?
+    assert_equal 1, @toy.quality_checks.count
 
-    patch confirm_verify_toy_path(@toy), params: { status: "market", toy: { real_price: "12,50 €", price: "99" } }
+    patch confirm_price_toy_path(@toy), params: { toy: { real_price: "12,50 €", price: "99" } }
+    assert_redirected_to toys_path(filter: "pricing")
     assert @toy.reload.market?
     assert_equal [12.5, 8], [@toy.real_price, @toy.price]
+    assert_equal @admin, @toy.priced_by
+    assert_match(/\[PRIX\] .* a fixé le prix du jouet J#{@toy.id} : 12,50 €/, @toy.actions.order(:id).last.content)
     get toy_path(@toy)
     assert_select ".toy-card-price-badge", text: "12,50 €"
-    get verify_toy_path(@toy)
+    get price_toy_path(@toy)
     assert_select "input[name='toy[real_price]'][value='12,50 €']"
     assert_select ".verify-input--frozen", text: "8 €"
     assert_select "input[name='toy[price]'], input[name='toy[location]'], input[name='toy[barcode]']", count: 0
@@ -179,8 +195,8 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     decide(@toy, "market")
     assert_response :unprocessable_entity
     # deux oublis = deux messages séparés, en français
-    decide(@toy, "market", real_price: "")
-    assert_select ".verify-errors > div", count: 2
+    decide(@toy, "review", causes: [], comment: "", nc_slot: "")
+    assert_select ".verify-errors > div", minimum: 2
     assert_select ".verify-errors", text: /\band\b/, count: 0
     assert_equal "a et b", %w[a b].to_sentence
     decide(@toy, "review", causes: %w[completude], comment: "Il manque toujours le dé")
@@ -239,7 +255,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     sign_out @operator
     sign_in @admin
     decide(@toy, "market", comment: "Revalorisation réussie")
-    assert @toy.reload.market?
+    assert @toy.reload.pricing?
     assert_equal %w[refused accepted], @toy.quality_checks.order(:id).pluck(:decision)
     assert_empty @toy.quality_checks.unresolved
   end
@@ -261,8 +277,12 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
   test "corriger un jouet déjà en vente ne crée pas de nouveau contrôle" do
     sign_in @admin
     decide(@toy, "market")
-    decide(@toy, "market", real_price: "15")
+    set_price(@toy, "12")
+    assert @toy.reload.market?
+    decide(@toy, "market") # un admin rouvre le contrôle d'un jouet en vente et l'enregistre
+    set_price(@toy, "15")  # le prix se corrige au poste PRIX
     assert_equal 15, @toy.reload.real_price
+    assert @toy.market?
     assert_equal 1, @toy.quality_checks.count
   end
 
@@ -294,7 +314,7 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "réattribution : l'admin confie un CQ refusé à un autre opérateur" do
-    other = create_user
+    other = grant_posts(create_user, "valo")
     sign_in @admin
     decide(@toy, "review", causes: %w[nettoyage], comment: "Sale")
     patch reassign_toy_path(@toy), params: { user_id: other.id }
@@ -451,13 +471,14 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".quality-round-title", text: /1er tour/
     decide(@toy, "market")
-    assert @toy.reload.market?
+    assert @toy.reload.pricing?
     assert_equal [[1, "accepted"]], @toy.quality_checks.pluck(:round, :decision)
   end
 
   test "jouet déjà validé puis refusé : c'est un 1er refus, l'opérateur le reprend ; l'arbitrage attend un 2e refus" do
     sign_in @admin
     decide(@toy, "market")
+    set_price(@toy)
     assert @toy.reload.market?
     decide(@toy, "review", causes: %w[nettoyage], comment: "Sale, vu en rayon", nc_slot: 4)
     assert @toy.reload.review?, "un jouet validé puis refusé part chez l'opérateur, pas à l'arbitrage"
@@ -557,5 +578,86 @@ class QualityFlowTest < ActionDispatch::IntegrationTest
     assert_not_nil first.reworked_at
     get verify_toy_path(@toy)
     assert_select ".quality-round-title", text: /2e tour/
+  end
+
+  # ── Étape PRIX séparée du contrôle qualité ──────────────────────────────
+
+  test "postes séparés : le contrôleur accepte, le poste PRIX fixe le prix, chacun dans ses catégories" do
+    controller = grant_posts(create_user(post: "cq"), "cq")
+    pricer = grant_posts(create_user(post: "prix"), "prix")
+    closed = create_toy(category: Category.create!(name: "Puzzle"), operator: @operator) # catégorie non cochée
+
+    sign_in controller
+    get toys_path
+    assert_select "a.toy-card[href*='/toys/#{@toy.id}']"
+    assert_select "a.toy-card[href*='/toys/#{closed.id}']", count: 0
+    get verify_toy_path(closed)
+    assert_response :redirect, "catégorie non cochée : pas de contrôle"
+    get price_toy_path(@toy)
+    assert_response :redirect, "le contrôleur ne fixe pas le prix"
+    decide(@toy, "market")
+    assert @toy.reload.pricing?
+    get toys_path
+    assert_select "a.toy-card[href*='/toys/#{@toy.id}']", count: 0 # plus en attente de contrôle
+
+    sign_in pricer
+    get toys_path # le poste PRIX arrive sur « Prix à fixer »
+    assert_select ".filter-tab-pricing.active"
+    assert_select "a.toy-card[href*='/toys/#{@toy.id}']"
+    get verify_toy_path(@toy)
+    assert_response :redirect, "le poste PRIX ne contrôle pas"
+    set_price(@toy, "9")
+    assert @toy.reload.market?
+    assert_equal [9, pricer], [@toy.real_price, @toy.priced_by]
+  end
+
+  test "on ne contrôle pas un jouet qu'on a valorisé : il n'est pas proposé au poste CONTROLE QUALITE" do
+    both = grant_posts(create_user(post: "cq"), "cq", "valo")
+    mine = create_toy(operator: both)
+    touch(mine, both)
+    sign_in both
+    get toys_path
+    assert_select "a.toy-card[href*='/toys/#{@toy.id}']"
+    assert_select "a.toy-card[href*='/toys/#{mine.id}']", count: 0
+    decide(mine, "market")
+    assert mine.reload.pending?, "refusé par les droits"
+  end
+
+  test "refus au poste PRIX : le jouet retourne au valoriste comme un refus du contrôle, marqué PRIX" do
+    pricer = grant_posts(create_user(post: "prix"), "prix")
+    sign_in @admin
+    decide(@toy, "market")
+    sign_in pricer
+    set_price(@toy, "", status: "review", quality: { causes: %w[nettoyage], comment: "Taché sous le socle", nc_slot: 2 })
+    assert_redirected_to toys_path(filter: "pricing")
+    assert @toy.reload.review?
+    assert_nil @toy.real_price
+    refusal = @toy.open_check
+    assert_equal ["prix", 1, "refused", 2, pricer], [refusal.stage, refusal.round, refusal.decision, refusal.nc_slot, refusal.checker]
+    assert_equal @operator, refusal.operator, "le refus compte pour le valoriste"
+    assert_match(/\[PRIX\] .* a refusé au PRIX le jouet/, @toy.actions.order(:id).last.content)
+
+    # le poste PRIX peut annuler son refus : le jouet attend de nouveau son prix
+    delete cancel_refusal_toy_path(@toy), params: { quality: { cancel_comment: "Erreur de jouet" } }
+    assert @toy.reload.pricing?
+
+    # refusé pour de bon : le valoriste le reprend, puis il repasse au contrôle
+    set_price(@toy, "", status: "review", quality: { causes: %w[nettoyage], comment: "Taché", nc_slot: 2 })
+    sign_in @operator
+    get edit_toy_path(@toy)
+    assert_select ".quality-round--past .quality-round-title", text: /refusé au PRIX/
+    patch toy_path(@toy), params: { toy: { clean: "1", photo: photo_upload } }
+    assert @toy.reload.pending?
+  end
+
+  test "le poste PRIX ne jette pas un jouet, et un jouet vendu ne change plus de prix" do
+    sign_in @admin
+    decide(@toy, "market")
+    set_price(@toy, "", status: "suppr", quality: { causes: %w[securite], comment: "Dangereux" })
+    assert @toy.reload.pricing?
+    set_price(@toy, "7")
+    @toy.update!(sold: true)
+    set_price(@toy, "70")
+    assert_equal 7, @toy.reload.real_price
   end
 end

@@ -6,7 +6,7 @@
     <div class="quality-round-title">
       <i class="fa-solid fa-lock" aria-hidden="true"></i>
       <%= check.round == QualityCheck::ARBITRATION_ROUND ? "Arbitrage" : "#{check.round == 1 ? '1er' : '2e'} tour" %>
-      · <%= { "accepted" => "validé", "refused" => "refusé", "vrac" => "vrac", "don" => "don", "discarded" => "jeté" }[check.decision] %>
+      · <%= { "accepted" => "validé", "refused" => "refusé", "vrac" => "vrac", "don" => "don", "discarded" => "jeté" }[check.decision] %><%= " au PRIX" if check.stage == "prix" %>
       le <%= check.created_at.in_time_zone(WorkingDays::ZONE).strftime("%d/%m/%Y") %>
       <% if check.nc_slot %>· <i class="fa-solid fa-location-dot" aria-hidden="true"></i> posé en <%= check.nc_slot_label %><% end %>
     </div>
@@ -23,7 +23,7 @@
       <div class="quality-round-label"><i class="fa-solid fa-microphone" aria-hidden="true"></i> Note de l'opérateur</div>
       <div class="quality-round-text <%= 'is-empty' if check.operator_comment.blank? %>"><%= check.operator_comment.presence || "Aucun commentaire" %></div>
     <% end %>
-    <div class="quality-round-label"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Commentaire du contrôle qualité</div>
+    <div class="quality-round-label"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <%= check.stage == "prix" ? "Commentaire du poste PRIX" : "Commentaire du contrôle qualité" %></div>
     <div class="quality-round-text <%= 'is-empty' if check.cq_comment.blank? %>"><%= check.cq_comment.presence || "Aucun commentaire" %></div>
     <%# Le contrôleur s'est trompé : tant que le jouet n'a pas été retraité, il corrige ou annule son refus. %>
     <% if check.correctable? && policy(toy).edit_refusal? %>
