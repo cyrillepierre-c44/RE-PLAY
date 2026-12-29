@@ -1,5 +1,17 @@
 module ApplicationHelper
   # Durée en clair : 225 → « 3 h 45 », 40 → « 40 min ».
+  # QR code en SVG (noir sur blanc, marge de 4 cases), dessiné à partir de la grille de rqrcode_core.
+  def qr_svg(text, label:)
+    qr = RQRCodeCore::QRCode.new(text, level: :m)
+    side = qr.module_count + 8
+    path = qr.modules.each_with_index.flat_map do |row, y|
+      row.each_with_index.filter_map { |dark, x| "M#{x + 4} #{y + 4}h1v1h-1z" if dark }
+    end.join
+    tag.svg(tag.rect(width: side, height: side, fill: "#fff") + tag.path(d: path, fill: "#000"),
+            xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 #{side} #{side}", class: "qr-svg", role: "img",
+            'aria-label': label, 'shape-rendering': "crispEdges")
+  end
+
   def duration_label(minutes)
     hours, rest = minutes.to_f.round.divmod(60)
     hours.zero? ? "#{rest} min" : "#{hours} h #{format('%02d', rest)}"
@@ -93,7 +105,7 @@ module ApplicationHelper
   # siens (ou ceux qu'on lui a confiés) ; pour un admin, « les siens » = ceux sur lesquels il a agi.
   def split_drafts(drafts)
     drafts = drafts.to_a
-    return [drafts, []] unless current_user.admin?
+    return [drafts, []] unless current_user.lead?
 
     own_ids = Action.where(actionable_type: drafts.first.class.name, actionable_id: drafts.map(&:id), user: current_user)
                     .distinct.pluck(:actionable_id)

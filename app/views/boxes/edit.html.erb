@@ -59,7 +59,7 @@
           <%= f.association :category,
               label: false,
               prompt: "Catégorie…",
-              collection: Category.selectable.or(Category.where(id: @box.category_id_was)),
+              collection: Category.selectable.where(current_user.category_ids_for("tri")&.then { |ids| { id: ids } } || {}).or(Category.where(id: @box.category_id_was)),
               input_html: { class: "form-select verify-select" } %>
         </div>
       <% end %>

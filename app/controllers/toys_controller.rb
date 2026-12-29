@@ -1,7 +1,8 @@
 class ToysController < ApplicationController
   before_action :set_toy, only: %i[show edit update destroy verify confirm_verify restore toggle_sold refresh_price reassign
-                                   edit_refusal update_refusal cancel_refusal]
+                                   edit_refusal update_refusal cancel_refusal price confirm_price]
   before_action :box_find, only: %i[new create quick_discard]
+  before_action :open_box!, only: %i[new create quick_discard]
   before_action :rework_first!, only: %i[new create quick_discard]
   helper_method :new_flow?
 
@@ -18,6 +19,8 @@ class ToysController < ApplicationController
     # chaque carte — sans préchargement c'est 3 requêtes par jouet (N+1).
     base_scope = policy_scope(Toy).not_draft.includes(:category, :quality_checks).with_attached_photo
     base_scope = base_scope.where(category_id: params[:category_id]) if params[:category_id].present?
+    # Au poste PRIX, on arrive sur les jouets dont le prix est à fixer.
+    params[:filter] = "pricing" if current_user.at?(:prix) && params[:filter].blank? && params[:q].blank?
     if params[:q].present?
       num = params[:q].to_s.gsub(/\D/, '')
       @toys = num.present? ? base_scope.where(id: num) : base_scope.none
@@ -37,35 +40,35 @@ class ToysController < ApplicationController
     elsif params[:filter] == "review"
       # « À reprendre » : les CQ refusés dont l'utilisateur a la charge (tous pour
       # l'admin), le plus ancien refus en premier (FIFO).
-      scope = current_user.admin? ? base_scope.review : base_scope.review.held_by(current_user)
+      scope = current_user.lead? ? base_scope.review : base_scope.review.held_by(current_user)
       @toys = scope.sort_by { |toy| toy.open_check&.created_at || toy.updated_at }
-    elsif %w[arbitrage vrac don].include?(params[:filter])
+    elsif %w[arbitrage vrac don pricing].include?(params[:filter])
       @toys = base_scope.where(status: params[:filter]).order(updated_at: :asc)
     else
-      @toys = base_scope.waiting.order(
+      waiting = base_scope.waiting
+      # Au poste CONTROLE QUALITE, on ne contrôle pas un jouet qu'on a valorisé : il n'est pas proposé.
+      waiting = waiting.where("toys.operator_id IS NULL OR toys.operator_id <> ?", current_user.id) if current_user.at?(:cq)
+      @toys = waiting.order(
         Arel.sql("CASE WHEN toys.status = 'review' THEN 0 ELSE 1 END"),
         created_at: :desc
       )
     end
     @toys = paginate(@toys) unless params[:q].present?
-    own = if current_user.admin?
-            Toy
-          else
-            Toy.where(id: Action.where(actionable_type: "Toy",
-                                       user: current_user).select(:actionable_id))
-          end
+    own = policy_scope(Toy)
     @count_scope = params[:category_id].present? ? own.where(category_id: params[:category_id]) : own
     @categories = Category.for_toys.order(:name)
-    @drafts = policy_scope(Toy).draft.order(:id)
-    rework = current_user.admin? ? Toy.review : Toy.review.held_by(current_user)
+    # « À terminer » : ses brouillons (tous pour le chargé qualité et l'admin) ; au contrôle
+    # et au prix on ne valorise pas, donc rien.
+    @drafts = current_user.at?(:cq, :prix) ? Toy.none : policy_scope(Toy).draft.order(:id)
+    rework = current_user.lead? ? Toy.review : Toy.review.held_by(current_user)
     @rework_count = rework.count
     red_after = QualitySetting.current.red_after_days
     @rework_late = rework.includes(:quality_checks).any? { |toy| toy.open_check&.late?(red_after) }
     @blocking_count = Toy.blocking_rework_for(current_user).size
-    @missing_price_count = current_user.admin? ? Toy.missing_price.count : 0
+    @missing_price_count = current_user.chief? ? Toy.missing_price.count : 0
     session.delete(:price_refresh_total) # ancien format
     refresh = session[:price_refresh]
-    return unless current_user.admin? && refresh.present?
+    return unless current_user.chief? && refresh.present?
 
     @price_refresh_total = refresh["total"].to_i
     if @missing_price_count.zero?
@@ -147,7 +150,10 @@ class ToysController < ApplicationController
     reworked = @toy.review? ? @toy.open_check : nil
     @toy.status = :pending if was_draft || @toy.review?
     @toy.assign_attributes(toy_params.merge(price: nil))
-    if @toy.save(context: :form) # contexte :form → photo obligatoire
+    if @toy.category_id_changed? && !current_user.open_category?(@toy.category, "valo") && !current_user.chief?
+      @toy.errors.add(:category, "ne vous est pas ouverte")
+    end
+    if @toy.errors.empty? && @toy.save(context: :form) # contexte :form → photo obligatoire
       reworked&.update!(reworked_at: Time.current)
       PriceiaJob.perform_later(@toy.id, french: @toy.french, ce_mark: @toy.ce_mark, safe: @toy.safe, clean: @toy.clean,
                                         complete: @toy.complete, playable: @toy.playable)
@@ -264,6 +270,37 @@ class ToysController < ApplicationController
     @control = QualityControl.new(@toy, checker: current_user)
   end
 
+  # Poste PRIX : même écran que le contrôle, avec le vrai prix à saisir.
+  def price
+    authorize @toy
+    @control = QualityControl.new(@toy, checker: current_user, stage: "prix")
+    render :verify
+  end
+
+  # Le poste PRIX met en vente au prix saisi, ou refuse le jouet (retour au valoriste).
+  def confirm_price
+    authorize @toy
+    @control = QualityControl.new(@toy, checker: current_user, stage: "prix")
+    cq = params[:quality] || {}
+    refusing = params[:status].to_s == "review"
+    done = if refusing
+             @control.decide(outcome: "review", causes: cq[:causes], comment: cq[:comment], nc_slot: cq[:nc_slot])
+           else
+             @control.price(real_price: verify_params[:real_price])
+           end
+    if done
+      log_price_decision(refusing)
+      notice = refusing ? QUALITY_NOTICES.fetch(@toy.status) : "Jouet J#{@toy.id} mis en vente à #{helpers.euros(@toy.real_price)}."
+      slot = @control.check&.nc_slot_label
+      notice = "#{notice.delete_suffix('.')} : je le pose en #{slot}." if slot
+      redirect_to toys_path(filter: "pricing"), status: :see_other, notice: notice
+    else
+      @toy.restore_attributes(%i[status operator_note priced_by_id priced_at])
+      @quality_input = { causes: Array(cq[:causes]), comment: cq[:comment], nc_slot: cq[:nc_slot] }
+      render :verify, status: :unprocessable_entity
+    end
+  end
+
   def confirm_verify
     authorize @toy
     @control = QualityControl.new(@toy, checker: current_user)
@@ -354,6 +391,7 @@ class ToysController < ApplicationController
 
   QUALITY_NOTICES = {
     "market" => "Mise en vente de l'objet",
+    "pricing" => "Jouet accepté : prix à fixer.",
     "review" => "Jouet renvoyé en revalorisation.",
     "arbitrage" => "2e refus, jouet à arbitrer.",
     "vrac" => "Jouet envoyé au vrac.",
@@ -379,6 +417,17 @@ class ToysController < ApplicationController
     label = "#{verb} le jouet J#{@toy.id} (tour #{check.round})"
     Action.create!(user: current_user, actionable: @toy,
                    content: "[CQ] #{current_user.email} #{label}#{" : #{detail}" if detail.present?}".first(1000))
+  end
+
+  def log_price_decision(refusing)
+    if refusing
+      check = @control.check
+      label = "[PRIX] #{current_user.email} a refusé au PRIX le jouet J#{@toy.id} (tour #{check.round})"
+      Action.create!(user: current_user, actionable: @toy, content: "#{label} : #{refusal_detail(check)}".first(1000))
+    else
+      Action.create!(user: current_user, actionable: @toy,
+                     content: "[PRIX] #{current_user.email} a fixé le prix du jouet J#{@toy.id} : #{helpers.euros(@toy.real_price)}")
+    end
   end
 
   def refusal_detail(check)
@@ -407,6 +456,16 @@ class ToysController < ApplicationController
                                              alert: "Reprenez d'abord #{count == 1 ? 'votre jouet refusé' : "vos #{count} jouets refusés"}."
   end
 
+  # Blocage par catégorie à la VALO : on ne sort pas un jouet d'une caisse dont la
+  # catégorie n'est pas cochée dans sa matrice de compétences.
+  def open_box!
+    return if @box.open_to?(current_user)
+
+    skip_authorization
+    redirect_to boxes_path, status: :see_other,
+                            alert: "La catégorie « #{@box.category.name} » ne vous est pas ouverte."
+  end
+
   def set_toy
     @toy = Toy.find(params[:id])
   end
@@ -433,13 +492,16 @@ class ToysController < ApplicationController
     # ne passe que par les actions dédiées (verify, destroy…), jamais par le formulaire.
     permitted = params.require(:toy).permit(:category_id, :french, :ce_mark, :safe, :clean, :barcode, :complete,
                                             :playable, :photo, :location, :operator_note)
-    current_user.admin? ? permitted.except(:operator_note) : permitted
+    # La note est celle du valoriste : un admin qui corrige une fiche ne l'écrase pas.
+    current_user.at?(:valo) ? permitted : permitted.except(:operator_note)
   end
 
   def verify_params
     # :status exclu — la décision passe par QualityControl (bouton `status` hors `toy`).
     # Les six critères, le prix suggéré par l'IA et l'emplacement ne se modifient plus au contrôle.
+    # Le vrai prix ne s'écrit qu'au poste PRIX (confirm_price).
     permitted = params.fetch(:toy, {}).permit(:category_id, :photo, :real_price)
+    permitted.delete(:real_price) unless action_name == "confirm_price"
     # « 12,50 € » → 12.5 ; une saisie illisible reste telle quelle et est refusée par la validation.
     if permitted.key?(:real_price)
       typed = permitted[:real_price].to_s.tr(",", ".").delete(" €")

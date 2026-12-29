@@ -1,0 +1,69 @@
+<% content_for :title, "Matrice de compétences · #{@user.full_name} · RE-PLAY" %>
+
+<div class="container py-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <%= link_to users_path, class: "btn-back-boxes", "aria-label": "Retour aux comptes" do %>
+      <i class="fa-solid fa-circle-arrow-left" aria-hidden="true"></i>
+      <i class="fa-solid fa-users btn-back-context-icon" aria-hidden="true"></i>
+    <% end %>
+  </div>
+
+  <h1 class="toy-show-title mb-1"><i class="fa-solid fa-table-cells me-2"></i><%= @user.full_name %></h1>
+  <p class="skill-hint">
+    Une case cochée = la personne peut tenir ce poste pour cette catégorie.
+    Le nom du poste coche ou décoche toute la colonne.
+  </p>
+  <% if @user.admin? || @user.quality_manager? %>
+    <p class="skill-hint skill-hint-all">
+      <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
+      <%= @user.admin? ? "Admin" : "Chargé qualité" %> : cette personne peut tenir tous les postes, même sans case cochée.
+    </p>
+  <% end %>
+
+  <%= turbo_frame_tag "skills" do %>
+    <div class="detail-card skill-matrix-card">
+      <table class="skill-matrix">
+        <thead>
+          <tr>
+            <th scope="col" class="skill-matrix-corner">Catégorie</th>
+            <% Skill::POSTS.each do |post, (label, icon)| %>
+              <th scope="col">
+                <%= button_to skills_user_path(@user), method: :patch, params: { post: post },
+                      class: "skill-column-btn", title: "Cocher ou décocher toute la colonne #{label}" do %>
+                  <i class="fa-solid <%= icon %>" aria-hidden="true"></i>
+                  <span><%= label %></span>
+                <% end %>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @categories.each do |category| %>
+            <tr>
+              <th scope="row">
+                <i class="fa-solid <%= category_icon(category) %> skill-category-icon" aria-hidden="true"></i>
+                <%= category.name %>
+              </th>
+              <% Skill::POSTS.each_key do |post| %>
+                <td>
+                  <% if Skill.offered?(category, post) %>
+                    <% on = @checked.include?([category.id, post]) %>
+                    <%= button_to skills_user_path(@user), method: :patch,
+                          params: { post: post, category_id: category.id },
+                          class: "skill-cell #{'is-on' if on}",
+                          "aria-pressed": on,
+                          "aria-label": "#{Skill.label(post)} · #{category.name}" do %>
+                      <i class="fa-solid <%= on ? 'fa-check' : 'fa-minus' %>" aria-hidden="true"></i>
+                    <% end %>
+                  <% else %>
+                    <span class="skill-cell is-off" title="Cette catégorie ne se choisit que pour une caisse"></span>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

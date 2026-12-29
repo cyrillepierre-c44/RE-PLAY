@@ -1,13 +1,9 @@
+# Droits sur les caisses : créer une caisse est le travail du poste TRI (User#can_sort?).
 class BoxPolicy < ApplicationPolicy
-  # NOTE: Up to Pundit v2.3.1, the inheritance was declared as
-  # `Scope < Scope` rather than `Scope < ApplicationPolicy::Scope`.
-  # In most cases the behavior will be identical, but if updating existing
-  # code, beware of possible changes to the ancestors:
-  # https://gist.github.com/Burgestrand/4b4bc22f31c8a95c425fc0e30d7ef1f5
-
   class Scope < ApplicationPolicy::Scope
+    # Au poste VALO, les caisses des catégories non cochées n'apparaissent pas.
     def resolve
-      scope.all
+      user.at?(:valo) ? scope.open_to(user) : scope.all
     end
   end
 
@@ -20,11 +16,13 @@ class BoxPolicy < ApplicationPolicy
   end
 
   def new?
-    true
+    user.can_sort?
   end
 
+  # La catégorie doit être cochée pour le TRI : vérifié par le contrôleur, qui le dit
+  # dans le formulaire (BoxesController#category_open?).
   def create?
-    true
+    user.can_sort?
   end
 
   def edit?
@@ -32,11 +30,11 @@ class BoxPolicy < ApplicationPolicy
   end
 
   def update?
-    user.admin? || record.actions.where(user: user).any?
+    user.chief? || (user.can_sort? && involved?)
   end
 
   def destroy?
-    user.admin? || record.actions.where(user: user).any?
+    update?
   end
 
   # Tout le monde peut marquer une caisse vide, ou la remettre en cours en cas de fausse
@@ -50,6 +48,12 @@ class BoxPolicy < ApplicationPolicy
   end
 
   def restore?
-    user.admin? || record.actions.where(user: user).any?
+    update?
+  end
+
+  private
+
+  def involved?
+    record.actions.where(user: user).any?
   end
 end

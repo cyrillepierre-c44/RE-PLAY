@@ -1,0 +1,249 @@
+// Choix du poste à la connexion (/poste) et pastille du poste dans la barre du haut.
+// Une couleur par poste, la même partout.
+$post-colors: (
+  "tri": #E8590C,
+  "valo": #2E9E4F,
+  "cq": #1D4ED8,
+  "prix": #7C3AED,
+  "charge_qualite": #0F766E,
+  "admin": #1A2B4A
+);
+
+.post-choice {
+  max-width: 520px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.post-choice-title {
+  font-size: 1.8rem;
+  color: #1A2B4A;
+  margin-bottom: 0.25rem;
+}
+
+.post-choice-question {
+  color: #6B7280;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+}
+
+.post-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+
+  form { margin: 0; }
+}
+
+.post-choice-btn {
+  width: 100%;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-radius: 1.25rem;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.15;
+  box-shadow: 0 6px 18px rgba(26, 43, 74, 0.18);
+
+  > i { font-size: 2.4rem; }
+  small { font-size: 0.72rem; font-weight: 700; opacity: 0.95; }
+
+  &.is-current { outline: 4px solid #FFB347; outline-offset: 2px; }
+  &:active { transform: scale(0.98); }
+}
+
+@each $post, $color in $post-colors {
+  .post-choice-btn--#{$post} { background: $color; }
+
+  .navbar-replay .post-chip--#{$post} {
+    background: $color;
+    border-color: $color;
+    color: #fff;
+  }
+}
+
+.navbar-replay .post-chip {
+  padding: 0.35rem 0.75rem;
+  min-height: calc(28px + 0.7rem);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+// Étape PRIX : onglet « Prix à fixer », pastille et bandeau des cartes (violet du poste PRIX).
+.filter-tab.filter-tab-pricing {
+  border-color: rgba(124, 58, 237, 0.35);
+  color: #5B21B6;
+
+  &.active {
+    background: #7C3AED;
+    border-color: #7C3AED;
+    color: #fff;
+  }
+}
+
+.status-dot-pricing { background: #7C3AED; }
+
+.toy-card-sold-badge.toy-card-pricing-badge { background: rgba(124, 58, 237, 0.92); }
+
+// « Mes résultats » : les quatre chiffres d'une personne.
+.my-results-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+
+  @media (min-width: 768px) { grid-template-columns: repeat(4, 1fr); }
+}
+
+.my-results-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.9rem 0.5rem;
+  border-radius: 1rem;
+  background: #fff;
+  border: 2px solid #E5E7EB;
+  color: #1A2B4A;
+  text-align: center;
+  text-decoration: none;
+
+  > i { font-size: 1.3rem; color: #6B7280; }
+  strong { font-size: 1.7rem; line-height: 1.1; }
+  span { font-weight: 700; font-size: 0.9rem; }
+  small { color: #6B7280; font-size: 0.72rem; }
+
+  &.is-ok { border-color: #2E9E4F; background: #F0FAF3; > i, strong { color: #006100; } }
+  &.is-ko { border-color: #E63946; background: #FFF5F5; > i, strong { color: #9C0006; } }
+}
+
+// Tableau de bord : volumes par heure aux postes sans temps de gamme.
+.quality-post-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin: 1rem 0 0.4rem;
+
+  &.post-tri { color: #C2410C; }
+  &.post-cq { color: #1D4ED8; }
+  &.post-prix { color: #6D28D9; }
+}
+
+.quality-table--posts {
+  table-layout: fixed;
+  min-width: 34rem;
+
+  th:first-child { width: 28%; }
+}
+
+.quality-post-total > * { border-top: 2px solid #D1D5DB; font-weight: 800; }
+
+.my-results-tile.post-tile {
+  &.post-tri { border-color: #FDBA74; > i, strong { color: #C2410C; } }
+  &.post-cq { border-color: #93C5FD; > i, strong { color: #1D4ED8; } }
+  &.post-prix { border-color: #C4B5FD; > i, strong { color: #6D28D9; } }
+}
+
+// ── QR codes de connexion ───────────────────────────────────────────────
+.qr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15em 0.6em;
+  border-radius: 50rem;
+  text-decoration: none;
+  background: #F3F4F6;
+  color: #6B7280;
+
+  &.is-on { background: #E6F4EA; color: #006100; }
+}
+
+.qr-missing-btn {
+  border: 2px dashed #1A2B4A;
+  background: #fff;
+  color: #1A2B4A;
+  font-weight: 700;
+  border-radius: 0.9rem;
+  padding: 0.6rem 1rem;
+  width: 100%;
+}
+
+.qr-state { font-weight: 700; color: #6B7280; &.is-on { color: #006100; } }
+
+.qr-login-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  background: #F3F4F6;
+  color: #1A2B4A;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+
+  i { font-size: 1.8rem; }
+}
+
+.qr-login-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem;
+
+  li { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 0; font-weight: 700; color: #1A2B4A; }
+  i { font-size: 1.6rem; width: 2.2rem; text-align: center; color: #FF6B35; }
+}
+
+.qr-login-wait { text-align: center; padding: 2rem 0; font-weight: 700; color: #1A2B4A; i { font-size: 2.5rem; color: #FF6B35; } }
+
+.qr-badges-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+
+  p { flex: 1 1 16rem; margin: 0; color: #9C0006; }
+}
+
+.qr-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
+
+.qr-badge {
+  background: #fff;
+  border: 2px solid #1A2B4A;
+  border-radius: 1rem;
+  padding: 1rem;
+  text-align: center;
+  break-inside: avoid;
+
+  .qr-svg { width: 100%; max-width: 12rem; height: auto; }
+}
+
+.qr-badge-brand { font-weight: 900; color: #FF6B35; letter-spacing: 0.04em; }
+.qr-badge-name { font-size: 1.25rem; font-weight: 800; color: #1A2B4A; }
+.qr-badge-help { font-size: 0.78rem; color: #374151; margin-top: 0.25rem; }
+
+@media print {
+  .qr-badges-page {
+    padding: 10mm !important;
+    max-width: none;
+
+    .qr-badges-toolbar { display: none !important; }
+    .qr-badges { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  }
+
+  body:has(.qr-badges-page) {
+    background: #fff !important;
+
+    .navbar, .bottom-tab-bar, footer { display: none !important; }
+  }
+}
