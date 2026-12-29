@@ -140,8 +140,10 @@ QR code ; le QR code ne change pas quand le mot de passe change.
   (`qr_sessions#new`, Stimulus `qr-login`) le lit, l'efface de l'adresse et l'envoie en POST
   (`qr_sessions#create`, 10 essais par minute). Un téléphone déjà connecté sous un autre
   compte change de personne. Ensuite : choix du poste, comme après un mot de passe.
-- **Pas de QR code pour un compte ADMIN** (un badge perdu donnerait tous les droits) :
-  refusé à la création et à la connexion, et effacé quand la personne devient admin. Un
+- **Pas de QR code pour un compte ADMIN ni pour le chargé qualité** (une carte perdue
+  donnerait tous les droits ; chargé qualité ajouté par Cyrille le 29/12/2026 au soir,
+  `User#qr_allowed?`) : refusé à la création et à la connexion, et effacé quand la personne
+  devient admin ou chargé qualité. Un
   compte désactivé ou verrouillé ne se connecte pas non plus.
 - **Créé, imprimé, refait ou supprimé par le chargé qualité ou l'admin** (`UserPolicy`) :
   page `/users/:id/qr_code`, badge `users/qr_badges` (formulaire sans Turbo : la réponse est
@@ -150,8 +152,7 @@ QR code ; le QR code ne change pas quand le mot de passe change.
   anciens). **Cartes à plastifier et découper** (demandé par Cyrille le 29/12/2026, qui les
   imprime lui-même pour que le client les remette) : page A4 en portrait, 24 cartes par page
   (`User::QR_CARDS_PER_PAGE`, 4 × 6 cartes de 48,5 × 46,6 mm, pointillés de coupe), une carte
-  seule au même format ; la planche ne contient ni admin ni chargé qualité (sa carte se fait
-  depuis sa page). Les cas (lancement, nouvel employé, carte perdue, départ) sont dans la
+  seule au même format ; la planche ne contient ni admin ni chargé qualité. Les cas (lancement, nouvel employé, carte perdue, départ) sont dans la
   procédure « Me connecter ». Trace dans le journal Rails, pas dans `actions`.
 - Dessin : gem `rqrcode_core` (aucune dépendance), SVG fait par `ApplicationHelper#qr_svg`.
 - Correctif du lot 2 dans la même branche : après une déconnexion automatique, l'heure de
@@ -181,3 +182,15 @@ Décisions de Cyrille (29/12/2026) : six procédures (`PagesController::PROCEDUR
 
 - Temps de gamme et cibles pour le TRI, le contrôle et le prix : après chronométrage.
 - Note des nouveautés pour Enjoué, à écrire avant le déploiement.
+
+## Cartes du lancement, imprimées avant la mise en production
+
+Le 29/12/2026, à la demande de Cyrille, les 45 cartes du lancement ont été faites hors du
+site (jetons tirés en local, lien `https://www.re-play.team/qr#…`, planche rendue par
+`users/qr_badges`) : tout le monde sauf les six admins, Sarah et le compte générique
+`partenariat@enjoue.org`. Seules les empreintes sont gardées, dans le dossier de Cyrille
+`Production & Qualité/Cartes QR code (29-12-2026)`. **Après le déploiement et `skills:seed`**,
+les charger avec `qr:load` (`QR_DIGESTS` = contenu du fichier, `DRY=1` pour un essai) : la
+tâche ignore qui a déjà un QR code, les admins et le chargé qualité. Tant que ce n'est pas
+fait, les cartes ne connectent personne. Ne pas utiliser « Tout refaire » ensuite : cela
+annulerait les cartes plastifiées.

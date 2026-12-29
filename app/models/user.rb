@@ -70,13 +70,13 @@ class User < ApplicationRecord
   # ── Connexion par QR code (en plus du mot de passe) ─────────────────────
   # Le QR code porte un jeton personnel sans rapport avec le mot de passe : changer de mot de
   # passe ne le change pas. Seule son empreinte est en base, donc il n'est affiché qu'à sa
-  # création ; le refaire annule l'ancien. Pas de QR code pour un admin (décidé par Cyrille
-  # le 29/12/2026 : un badge perdu donnerait tous les droits).
-  before_save { self.qr_token_digest = self.qr_created_at = nil if admin? }
+  # création ; le refaire annule l'ancien. Pas de QR code pour un admin ni pour le chargé
+  # qualité (décidé par Cyrille le 29/12/2026 : une carte perdue donnerait tous les droits).
+  before_save { self.qr_token_digest = self.qr_created_at = nil unless qr_allowed? }
 
   def self.qr_digest(token) = Digest::SHA256.hexdigest(token.to_s)
 
-  # La personne à qui appartient ce jeton, si elle peut se connecter (compte actif, pas admin).
+  # La personne à qui appartient ce jeton, si elle peut se connecter (compte actif, ni admin ni chargé qualité).
   def self.find_by_qr_token(token)
     return if token.blank?
 
@@ -87,12 +87,12 @@ class User < ApplicationRecord
   # Cartes QR code par page A4 en portrait (4 colonnes × 6 rangées de 48,5 × 46,8 mm).
   QR_CARDS_PER_PAGE = 24
 
-  def qr_allowed? = !admin?
+  def qr_allowed? = !admin? && !quality_manager?
   def qr_code? = qr_token_digest.present?
 
   # Crée (ou refait) le jeton et le renvoie : c'est la seule fois où on peut le lire.
   def create_qr_token!
-    raise ArgumentError, "Pas de QR code pour un compte admin" unless qr_allowed?
+    raise ArgumentError, "Pas de QR code pour un admin ni pour le chargé qualité" unless qr_allowed?
 
     token = SecureRandom.urlsafe_base64(32)
     update!(qr_token_digest: self.class.qr_digest(token), qr_created_at: Time.current)

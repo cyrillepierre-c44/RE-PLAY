@@ -57,7 +57,7 @@ class UsersController < ApplicationController
 
   # Planche de cartes à imprimer, plastifier et découper : les personnes actives qui n'ont pas
   # encore de QR code, ou toutes avec `all=1` (les anciens QR codes ne marchent alors plus).
-  # Ni admin (pas de QR code) ni chargé qualité (sa carte se fait depuis sa page).
+  # Ni admin ni chargé qualité : ils n'ont pas de QR code.
   def create_qr_codes
     authorize User, :qr_codes?
     users = User.where(admin: false, quality_manager: false, disabled: false).order(:email)

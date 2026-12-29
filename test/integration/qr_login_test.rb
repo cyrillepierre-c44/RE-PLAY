@@ -53,6 +53,20 @@ class QrLoginTest < ActionDispatch::IntegrationTest
     assert_raises(ArgumentError) { @zoe.create_qr_token! }
   end
 
+  test "pas de QR code pour le chargé qualité : sa carte cesse de marcher quand il le devient" do
+    token = @zoe.create_qr_token!
+    @zoe.update!(quality_manager: true)
+    assert_not @zoe.reload.qr_code?
+    assert_nil User.find_by_qr_token(token)
+    assert_raises(ArgumentError) { @zoe.create_qr_token! }
+
+    sign_in create_user(admin: true)
+    get users_path
+    assert_select "a[href='#{qr_code_user_path(@zoe)}']", count: 0
+    get qr_code_user_path(@zoe)
+    assert_response :redirect
+  end
+
   test "le chargé qualité crée le badge, affiché une seule fois ; un opérateur ne peut pas" do
     manager = create_user(post: "charge_qualite")
     manager.update!(quality_manager: true)
