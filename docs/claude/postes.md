@@ -7,9 +7,19 @@ pour un dénominateur de productivité plus juste.
 
 **Rien n'est déployé** : Cyrille déploie à la rentrée de janvier 2027, après avoir prévenu
 l'équipe. Quatre migrations (`CreateSkills`, `CreateWorkSessions`, `AddPricingStep`, `AddQrLoginToUsers`) : hors des
-heures de travail. Après le déploiement : `bin/rails skills:seed DRY=1`, puis sans `DRY`, puis
-supprimer les quatre comptes inutiles (manag_qual, centaurbike.gestion, employe, le doublon
-zeina.hijazi@enjou.org) après les avoir montrés à Cyrille.
+heures de travail.
+
+**Ordre de fusion** (état au 29/12/2026 au soir, tout est ouvert, rien n'est fusionné) : #148
+(cinq gems signalées par l'audit, qui remet `scan_ruby` au vert) d'abord, puis #140 à #147
+dans l'ordre (lots 1, 2, 3, 4, 6, 5, cartes QR code, reprise), puis #149 (pas de QR code pour
+le chargé qualité, tâche `qr:load`).
+
+**Le jour du déploiement**, dans cet ordre : déployer ; `bin/rails skills:seed DRY=1`, montrer
+la liste à Cyrille, puis sans `DRY` ; `qr:load` pour les cartes du lancement (voir en bas).
+
+Les cinq comptes inutiles (manag_qual, centaurbike.gestion, employe, le doublon
+zeina.hijazi@enjou.org, partenariat@enjoue.org) ont été supprimés en production le 29/12/2026
+avec l'accord de Cyrille : aucun n'avait de trace. Le site compte 52 comptes.
 
 ## Vocabulaire
 
@@ -181,7 +191,9 @@ Décisions de Cyrille (29/12/2026) : six procédures (`PagesController::PROCEDUR
 ## Suite
 
 - Temps de gamme et cibles pour le TRI, le contrôle et le prix : après chronométrage.
-- Note des nouveautés pour Enjoué, à écrire avant le déploiement.
+- Note des nouveautés pour Enjoué : écrite le 29/12/2026 (`Application RE-PLAY/RE-PLAY -
+  Nouveautés de janvier 2027.pdf` dans le dossier de Cyrille, source HTML à côté) ; il reste
+  à y poser la date exacte de mise en service.
 
 ## Cartes du lancement, imprimées avant la mise en production
 
