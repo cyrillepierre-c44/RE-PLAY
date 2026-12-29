@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -126,6 +126,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.integer "target_tri", default: 95, null: false
     t.integer "target_valo", default: 90, null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "skills", force: :cascade do |t|
+    t.bigint "category_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "granted_by_id"
+    t.string "post", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["category_id"], name: "index_skills_on_category_id"
+    t.index ["granted_by_id"], name: "index_skills_on_granted_by_id"
+    t.index ["user_id", "category_id", "post"], name: "index_skills_on_user_id_and_category_id_and_post", unique: true
+    t.index ["user_id"], name: "index_skills_on_user_id"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -310,6 +323,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.string "encrypted_password", default: "", null: false
     t.integer "failed_attempts", default: 0, null: false
     t.datetime "locked_at"
+    t.boolean "quality_manager", default: false, null: false
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
@@ -320,6 +334,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
   end
 
+  create_table "work_sessions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "ended_at"
+    t.string "post", null: false
+    t.datetime "started_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "started_at"], name: "index_work_sessions_on_user_id_and_started_at"
+  end
+
   add_foreign_key "actions", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
@@ -327,8 +351,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_210000) do
   add_foreign_key "quality_checks", "toys"
   add_foreign_key "quality_checks", "users", column: "checker_id", on_delete: :nullify
   add_foreign_key "quality_checks", "users", column: "operator_id", on_delete: :nullify
+  add_foreign_key "skills", "categories", on_delete: :cascade
+  add_foreign_key "skills", "users", column: "granted_by_id", on_delete: :nullify
+  add_foreign_key "skills", "users", on_delete: :cascade
   add_foreign_key "toys", "boxes"
   add_foreign_key "toys", "categories"
   add_foreign_key "toys", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "toys", "users", column: "operator_id", on_delete: :nullify
+  add_foreign_key "work_sessions", "users", on_delete: :cascade
 end

@@ -49,5 +49,12 @@ end
 module ActionDispatch
   class IntegrationTest
     include Devise::Test::IntegrationHelpers
+
+    # Une personne qui a des postes passe par la fenêtre de choix avant tout écran : dans
+    # les tests, elle a déjà choisi (le premier de ses postes).
+    def sign_in(user, **)
+      super
+      WorkSession.start!(user, user.login_posts.first) if user.login_posts.any?
+    end
   end
 end

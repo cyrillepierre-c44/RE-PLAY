@@ -5,6 +5,25 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable,
          :lockable, :timeoutable
 
+  has_many :skills, dependent: :destroy
+  has_many :work_sessions, dependent: :destroy
+
+  # Postes que la personne peut tenir. Une case cochée dans la colonne d'un poste suffit ;
+  # admin et chargé qualité peuvent les tenir tous (aide, formation).
+  def posts
+    return Skill::POSTS.keys if admin? || quality_manager?
+
+    Skill::POSTS.keys & skills.distinct.pluck(:post)
+  end
+
+  # Postes proposés à la connexion : ceux de la matrice, plus le rôle de la personne.
+  def login_posts
+    posts + (quality_manager? ? %w[charge_qualite] : []) + (admin? ? %w[admin] : [])
+  end
+
+  # Peut cocher et décocher la matrice de compétences et gérer les comptes.
+  def manager? = admin? || quality_manager?
+
   def active_for_authentication?
     super && !disabled?
   end
