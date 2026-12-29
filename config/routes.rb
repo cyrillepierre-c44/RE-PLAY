@@ -1,7 +1,11 @@
 Rails.application.routes.draw do
   devise_for :users, controllers: { registrations: "users/registrations", passwords: "users/passwords" }
   resources :users, only: [:index] do
+    post :qr_codes, on: :collection, action: :create_qr_codes
     member do
+      get :qr_code
+      post :qr_code, action: :create_qr_code
+      delete :qr_code, action: :destroy_qr_code
       patch :disable
       patch :enable
       patch :toggle_admin
@@ -12,12 +16,16 @@ Rails.application.routes.draw do
   end
   root to: "pages#home"
 
+  # Connexion par QR code (le jeton est après le « # » de l'adresse, lu par la page)
+  get "qr", to: "qr_sessions#new", as: :qr_login
+  post "qr", to: "qr_sessions#create"
+
   # Choix du poste à la connexion, et changement de poste en cours de journée
   get "poste", to: "work_sessions#new", as: :post_choice
   post "poste", to: "work_sessions#create"
-  
-  resources :boxes, only: [:index, :show, :new, :create, :edit, :update] do
-    resources :toys, only: [:new, :create] do
+
+  resources :boxes, only: %i[index show new create edit update] do
+    resources :toys, only: %i[new create] do
       collection do
         post :quick_discard
       end
@@ -29,7 +37,7 @@ Rails.application.routes.draw do
   end
 
   resources :boxes, only: [:destroy]
-  resources :toys, only: [:index, :show, :destroy, :edit, :update] do
+  resources :toys, only: %i[index show destroy edit update] do
     member do
       get :verify
       patch :confirm_verify

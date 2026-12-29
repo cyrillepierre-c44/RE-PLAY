@@ -18,6 +18,13 @@ class UserPolicy < ApplicationPolicy
     user.chief?
   end
 
+  # QR code de connexion : créé, imprimé, refait ou supprimé par le chargé qualité ou
+  # l'admin ; jamais pour un compte admin.
+  def qr_code? = user.lead? && record.qr_allowed?
+  def create_qr_code? = qr_code?
+  def destroy_qr_code? = qr_code?
+  def qr_codes? = user.lead?
+
   def skills?
     user.lead?
   end

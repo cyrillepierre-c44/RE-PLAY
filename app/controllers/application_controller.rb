@@ -48,6 +48,10 @@ class ApplicationController < ActionController::Base
     return if cutoff > Time.current
 
     sign_out(current_user)
+    # Sans cette ligne, une heure de connexion restée dans la session redéconnecterait
+    # la personne juste après sa reconnexion (vu le 29/12/2026 sur un serveur lancé avant
+    # l'ajout de config/initializers/work_sessions.rb).
+    session.delete(:signed_in_at)
     redirect_to new_user_session_path,
                 alert: "Déconnexion automatique de #{cutoff.strftime('%Hh%M')}. Reconnectez-vous pour continuer."
   end
@@ -74,7 +78,7 @@ class ApplicationController < ActionController::Base
     return unless user_signed_in?
 
     session = current_work_session
-    session ||= WorkSession.last_open_for(current_user) unless request.get?
+    session ||= WorkSession.last_open_for(current_user) unless request.get? || request.head?
     current_user.current_post = session&.post
   end
 
@@ -100,6 +104,6 @@ class ApplicationController < ActionController::Base
   end
 
   def skip_pundit?
-    devise_controller? || params[:controller] =~ /(^(rails_)?admin)|(^pages$)/
+    devise_controller? || params[:controller] =~ /(^(rails_)?admin)|(^pages$)|(^qr_sessions$)/
   end
 end

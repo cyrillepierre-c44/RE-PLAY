@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -327,6 +327,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.string "encrypted_password", default: "", null: false
     t.integer "failed_attempts", default: 0, null: false
     t.datetime "locked_at"
+    t.datetime "qr_created_at"
+    t.string "qr_token_digest"
     t.boolean "quality_manager", default: false, null: false
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
@@ -334,6 +336,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.string "unlock_token"
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["qr_token_digest"], name: "index_users_on_qr_token_digest", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
   end

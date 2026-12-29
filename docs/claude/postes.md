@@ -6,7 +6,7 @@ But : donner à chacun les seuls écrans de son poste, et compter le temps de tr
 pour un dénominateur de productivité plus juste.
 
 **Rien n'est déployé** : Cyrille déploie à la rentrée de janvier 2027, après avoir prévenu
-l'équipe. Trois migrations (`CreateSkills`, `CreateWorkSessions`, `AddPricingStep`) : hors des
+l'équipe. Quatre migrations (`CreateSkills`, `CreateWorkSessions`, `AddPricingStep`, `AddQrLoginToUsers`) : hors des
 heures de travail. Après le déploiement : `bin/rails skills:seed DRY=1`, puis sans `DRY`, puis
 supprimer les quatre comptes inutiles (manag_qual, centaurbike.gestion, employe, le doublon
 zeina.hijazi@enjou.org) après les avoir montrés à Cyrille.
@@ -119,10 +119,34 @@ Décisions de Cyrille (29/12/2026), codées dans `Productivity` (règles en têt
   les lignes dont le temps est connu.
 - Limite : un admin qui valorise depuis le poste ADMIN produit sans temps payé à la VALO.
 
+## Lot 6 — Connexion par QR code, en plus du mot de passe (branche `connexion-qr-code`)
+
+Décisions de Cyrille (29/12/2026) : le client veut que chacun choisisse entre mot de passe et
+QR code ; le QR code ne change pas quand le mot de passe change.
+
+- **Jeton personnel** sans rapport avec le mot de passe (`User#create_qr_token!`). Seule son
+  empreinte SHA-256 est en base (`users.qr_token_digest`, `qr_created_at`) : le QR code n'est
+  **affiché qu'une fois**, à sa création ; le refaire annule l'ancien.
+- **Lecture avec l'appareil photo du téléphone** : le QR code contient
+  `https://…/qr#<jeton>`. Le jeton est après le « # » : il ne part pas dans l'adresse
+  demandée au serveur (ni journal Heroku, ni historique) ; la page `/qr`
+  (`qr_sessions#new`, Stimulus `qr-login`) le lit, l'efface de l'adresse et l'envoie en POST
+  (`qr_sessions#create`, 10 essais par minute). Un téléphone déjà connecté sous un autre
+  compte change de personne. Ensuite : choix du poste, comme après un mot de passe.
+- **Pas de QR code pour un compte ADMIN** (un badge perdu donnerait tous les droits) :
+  refusé à la création et à la connexion, et effacé quand la personne devient admin. Un
+  compte désactivé ou verrouillé ne se connecte pas non plus.
+- **Créé, imprimé, refait ou supprimé par le chargé qualité ou l'admin** (`UserPolicy`) :
+  page `/users/:id/qr_code`, badge `users/qr_badges` (formulaire sans Turbo : la réponse est
+  la page à imprimer), bouton « Créer et imprimer les N QR codes manquants » sur `/users`
+  pour le lancement. Trace dans le journal Rails, pas dans `actions`.
+- Dessin : gem `rqrcode_core` (aucune dépendance), SVG fait par `ApplicationHelper#qr_svg`.
+- Correctif du lot 2 dans la même branche : après une déconnexion automatique, l'heure de
+  connexion est retirée de la session (sinon boucle de déconnexion sur un serveur lancé
+  avant l'ajout de `config/initializers/work_sessions.rb`).
+
 ## Suite
 
 - Temps de gamme et cibles pour le TRI, le contrôle et le prix : après chronométrage.
 - Lot 5 : procédures et captures (`bin/procedures-captures` ; la base fictive a déjà une
   contrôleuse, julie, et un poste PRIX, hugo).
-- Lot 6 : connexion par QR code **en plus** du mot de passe (jeton personnel indépendant du
-  mot de passe ; seul un admin le refait).

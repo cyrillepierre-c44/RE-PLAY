@@ -8,6 +8,13 @@
     <% end %>
   </div>
 
+  <% missing = @users.count { |u| !u.admin? && !u.disabled? && !u.qr_code? } %>
+  <% if missing.positive? && policy(User).qr_codes? %>
+    <%= button_to qr_codes_users_path, class: "qr-missing-btn mb-3", form: { data: { turbo: false } } do %>
+      <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Créer et imprimer les <%= missing %> QR codes manquants
+    <% end %>
+  <% end %>
+
   <div class="detail-card">
     <% @users.each_with_index do |u, i| %>
       <div class="d-flex align-items-center justify-content-between px-4 py-3 <%= 'border-top' if i > 0 %>">
@@ -26,6 +33,11 @@
               <% end %>
             <% end %>
             <div class="d-flex align-items-center flex-wrap column-gap-3 row-gap-2 mt-2">
+          <% if policy(u).qr_code? && !u.disabled? %>
+            <%= link_to qr_code_user_path(u), class: "qr-chip #{'is-on' if u.qr_code?}", title: "QR code de connexion de #{u.full_name}" do %>
+              <i class="fa-solid fa-qrcode" aria-hidden="true"></i> <%= u.qr_code? ? "QR code" : "Pas de QR code" %>
+            <% end %>
+          <% end %>
           <% if u == current_user %>
             <% if u.admin? %>
               <span style="font-size:0.7rem; font-weight:700; background:rgba(255,107,53,0.12); color:#C24A12; padding:0.15em 0.6em; border-radius:50rem;">Admin</span>

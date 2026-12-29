@@ -83,6 +83,7 @@ class PostChoiceTest < ActionDispatch::IntegrationTest
       get toys_path
       assert_redirected_to new_user_session_path
       assert_match "Déconnexion automatique de 13h00", flash[:alert]
+      assert_nil session[:signed_in_at] # sinon la reconnexion serait aussitôt redéconnectée
       assert_equal Time.zone.local(2026, 12, 29, 13, 0), admin.work_sessions.sole.ended_at
 
       get toys_path

@@ -1,6 +1,6 @@
 class UsersController < ApplicationController
   before_action :require_manager!
-  before_action :set_user, only: %i[skills toggle_skill toggle_quality_manager]
+  before_action :set_user, only: %i[skills toggle_skill toggle_quality_manager qr_code create_qr_code destroy_qr_code]
 
   def index
     @users = policy_scope(User).includes(:skills).order(
@@ -35,6 +35,35 @@ class UsersController < ApplicationController
     @user.update!(quality_manager: !@user.quality_manager?)
     notice = @user.quality_manager? ? "#{@user.full_name} est maintenant chargé qualité." : "#{@user.full_name} n'est plus chargé qualité."
     redirect_to users_path, notice: notice, status: :see_other
+  end
+
+  # ── QR codes de connexion ───────────────────────────────────────────────
+  # Page d'une personne : créer, refaire ou supprimer son QR code.
+  def qr_code; end
+
+  # Crée (ou refait) le QR code et affiche le badge à imprimer : la seule fois où il est
+  # visible. Pas de redirection, donc formulaire sans Turbo.
+  def create_qr_code
+    @badges = [[@user, @user.create_qr_token!]]
+    Rails.logger.info("[QR code] #{current_user.email} a créé le QR code de #{@user.email}")
+    render :qr_badges
+  end
+
+  def destroy_qr_code
+    @user.revoke_qr_token!
+    Rails.logger.info("[QR code] #{current_user.email} a supprimé le QR code de #{@user.email}")
+    redirect_to qr_code_user_path(@user), notice: "QR code supprimé : il ne marche plus.", status: :see_other
+  end
+
+  # Planche de badges pour toutes les personnes actives qui n'ont pas encore de QR code.
+  def create_qr_codes
+    authorize User, :qr_codes?
+    users = User.where(admin: false, disabled: false, qr_token_digest: nil).order(:email)
+    @badges = users.map { |user| [user, user.create_qr_token!] }
+    Rails.logger.info("[QR code] #{current_user.email} a créé #{@badges.size} QR codes manquants")
+    return redirect_to users_path, notice: "Tout le monde a déjà son QR code.", status: :see_other if @badges.empty?
+
+    render :qr_badges
   end
 
   # Matrice de compétences d'une personne : catégories en lignes, postes en colonnes.
