@@ -65,6 +65,25 @@
     </div>
   </div>
 
+  <%# ── Mes autres postes : volumes par heure, sans cible ── %>
+  <% posts = @productivity.person_posts(current_user.id) %>
+  <% if posts.any? %>
+    <div class="my-results-tiles mb-4">
+      <% posts.each do |post, row| %>
+        <div class="my-results-tile post-tile post-<%= post %>">
+          <i class="fa-solid <%= WorkSession.icon(post) %>" aria-hidden="true"></i>
+          <strong><%= row[:count] %></strong>
+          <% label = Productivity::VOLUME_POSTS[post].first %>
+          <span><%= row[:count] > 1 ? label : label.split.map { |word| word.delete_suffix("s") }.join(" ") %></span>
+          <small>
+            <%= row[:per_hour] ? "#{number_with_delimiter(row[:per_hour], separator: ',')} par heure · #{duration_label(row[:minutes])} au poste" : "temps au poste non connu" %>
+            <% if row[:extra].positive? %><br>dont <%= row[:extra] %> <%= Productivity::VOLUME_POSTS[post].last %><% end %>
+          </small>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
   <%# `quality-dash` : les styles des graphiques et des listes du tableau de bord. %>
   <div class="quality-dash my-results">
     <div class="detail-card p-3 p-md-4 mb-4">

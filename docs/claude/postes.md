@@ -97,14 +97,31 @@ Choix faits sans le client, à lui confirmer :
   diapositive 21 réserve « supprimer un jouet » à l'admin ; vider la corbeille pour de bon
   reste à l'admin.
 - Le chargé qualité peut fixer un prix et créer une caisse depuis son poste.
-- Le tableau de bord complet ne distingue pas encore les refus du PRIX de ceux du contrôle
-  (ils sont comptés ensemble) ; « Mes résultats » ne montre que la valorisation, pas encore
-  de chiffres propres au TRI, au contrôle ou au prix (lot 4).
+- Dans le Bon du 1er coup et les causes de refus, les refus du PRIX sont comptés avec ceux
+  du contrôle ; ils ne sont séparés que dans la carte des volumes par poste (lot 4).
+
+## Lot 4 — Temps payé par poste et volumes par heure (branche `productivite-par-poste`)
+
+Décisions de Cyrille (29/12/2026), codées dans `Productivity` (règles en tête du fichier) :
+
+- **La demi-journée payée reste entière** (quelle que soit l'heure de connexion) **et se
+  partage entre les postes tenus**, au prorata du temps des sessions ; seule la part VALO va
+  au dénominateur de la saturation. 2 h au TRI puis 1 h à la VALO un matin de 4 h payées :
+  1 h 20 pour la VALO.
+- Une demi-journée où un poste a été choisi compte **même sans rien enregistrer** ; une
+  demi-journée sans poste choisi ne compte pas. Un jour sans aucune session (avant la mise
+  en place des postes) garde l'ancienne règle : demi-journée entière dès qu'il y a une action.
+- **TRI, contrôle qualité, PRIX : volumes par heure, sans cible** (`Productivity#post_rows`,
+  carte `pages/_post_volumes` sous la saturation, tuiles de « Mes résultats ») — caisses
+  créées et jouets annoncés ; jouets contrôlés et refusés ; prix fixés et refus au PRIX
+  (c'est là que le tableau de bord distingue les refus du PRIX). Temps au poste inconnu
+  (« – ») pour les jours sans session ; le « par heure » de l'ensemble ne compte alors que
+  les lignes dont le temps est connu.
+- Limite : un admin qui valorise depuis le poste ADMIN produit sans temps payé à la VALO.
 
 ## Suite
 
-- Lot 4 : temps payé par poste (`work_sessions`) dans `Productivity`, premiers indicateurs
-  du TRI, du contrôle et du prix.
+- Temps de gamme et cibles pour le TRI, le contrôle et le prix : après chronométrage.
 - Lot 5 : procédures et captures (`bin/procedures-captures` ; la base fictive a déjà une
   contrôleuse, julie, et un poste PRIX, hugo).
 - Lot 6 : connexion par QR code **en plus** du mot de passe (jeton personnel indépendant du

@@ -177,7 +177,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_response :success
     assert_select "h1", /Mes résultats/
-    assert_select ".quality-table", count: 0
+    assert_select ".quality-saturation", count: 0
   end
 
   test "projet réservé à l'admin (et crée les leviers A-D à la volée)" do

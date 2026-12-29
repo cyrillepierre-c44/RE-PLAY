@@ -123,3 +123,29 @@ $post-colors: (
   &.is-ok { border-color: #2E9E4F; background: #F0FAF3; > i, strong { color: #006100; } }
   &.is-ko { border-color: #E63946; background: #FFF5F5; > i, strong { color: #9C0006; } }
 }
+
+// Tableau de bord : volumes par heure aux postes sans temps de gamme.
+.quality-post-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin: 1rem 0 0.4rem;
+
+  &.post-tri { color: #C2410C; }
+  &.post-cq { color: #1D4ED8; }
+  &.post-prix { color: #6D28D9; }
+}
+
+.quality-table--posts {
+  table-layout: fixed;
+  min-width: 34rem;
+
+  th:first-child { width: 28%; }
+}
+
+.quality-post-total > * { border-top: 2px solid #D1D5DB; font-weight: 800; }
+
+.my-results-tile.post-tile {
+  &.post-tri { border-color: #FDBA74; > i, strong { color: #C2410C; } }
+  &.post-cq { border-color: #93C5FD; > i, strong { color: #1D4ED8; } }
+  &.post-prix { border-color: #C4B5FD; > i, strong { color: #6D28D9; } }
+}

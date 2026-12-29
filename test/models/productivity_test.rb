@@ -93,4 +93,63 @@ class ProductivityTest < ActiveSupport::TestCase
     setting.am_end_time = "08:00"
     assert_not setting.valid?
   end
+
+  # ── Postes (lot 4) ──────────────────────────────────────────────────────
+  def at_post(user, post, from, to)
+    hour = ->(value) { @day.change(hour: value.to_i, min: ((value % 1) * 60).round) }
+    WorkSession.create!(user: user, post: post, started_at: hour.call(from), ended_at: hour.call(to))
+  end
+
+  test "postes : la demi-journée payée se partage entre les postes, seule la part VALO va à la saturation" do
+    # Alice arrive à 9h : 2 h au TRI puis 1 h à la VALO → un tiers des 240 min de la matinée.
+    at_post(@alice, "tri", 9, 11)
+    at_post(@alice, "valo", 11, 12)
+    4.times { |i| out(@alice, 11, i * 10) } # 4 livres = 60 min
+    box = create_box
+    box.update!(nb_toys: 12, created_at: @day.change(hour: 9, min: 30))
+    Action.create!(user: @alice, actionable: box, content: "a créé", created_at: box.created_at)
+
+    pr = Productivity.new(@range)
+    assert_equal [60, 80, 75], pr.rows.sole.values_at(:produced, :paid, :saturation)
+    tri = pr.post_rows.fetch("tri")
+    assert_equal ["alice", 160, 1, 12], tri[:rows].sole.values_at(:name, :minutes, :count, :extra)
+    assert_in_delta 0.4, tri[:rows].sole[:per_hour] # 1 caisse en 2 h 40
+    assert_equal %w[tri], pr.post_rows.keys
+    assert_equal 1, pr.person_posts(@alice.id).fetch("tri")[:count]
+  end
+
+  test "postes : une demi-journée au poste compte sans action, une demi-journée sans poste ne compte pas" do
+    at_post(@alice, "valo", 9, 12) # matin à la VALO, rien d'enregistré
+    out(@alice, 15) # après-midi : un jouet, mais aucun poste choisi
+    row = Productivity.new(@range).rows.sole
+    assert_equal [15, 240], row.values_at(:produced, :paid)
+
+    out(@bob, 9) # Bob n'a aucune session ce jour-là : ancienne règle, matinée entière
+    assert_equal 240, Productivity.new(@range).rows.find { |r| r[:name] == "bob" }[:paid]
+  end
+
+  test "postes : contrôle qualité et PRIX comptés par heure, une journée au TRI n'entre pas dans la saturation" do
+    at_post(@bob, "cq", 8.5, 10.5)
+    at_post(@bob, "prix", 10.5, 12.5)
+    toys = Array.new(3) { out(@alice, 9) }
+    toys.each_with_index do |toy, i|
+      QualityCheck.create!(toy: toy, checker: @bob, operator: @alice, round: 1, decision: i.zero? ? "refused" : "accepted",
+                           causes: i.zero? ? %w[nettoyage] : [], cq_comment: "vu", created_at: @day.change(hour: 10))
+    end
+    toys.last.update!(priced_at: @day.change(hour: 11), priced_by: @bob, real_price: 4)
+    QualityCheck.create!(toy: toys.second, checker: @bob, operator: @alice, round: 2, decision: "refused", stage: "prix",
+                         causes: %w[nettoyage], cq_comment: "vu", created_at: @day.change(hour: 11, min: 30))
+
+    pr = Productivity.new(@range)
+    assert_equal ["alice"], pr.rows.pluck(:name) # Bob n'a rien valorisé : pas de ligne de saturation
+    assert_equal [120, 3, 1, 1.5], pr.post_rows.dig("cq", :rows).sole.values_at(:minutes, :count, :extra, :per_hour)
+    assert_equal [120, 2, 1, 1.0], pr.post_rows.dig("prix", :rows).sole.values_at(:minutes, :count, :extra, :per_hour)
+
+    # Un contrôle fait par quelqu'un sans temps connu au poste : compté, mais hors du « par heure » de l'ensemble.
+    QualityCheck.create!(toy: toys.first, checker: @alice, operator: @bob, round: 2, decision: "accepted",
+                         cq_comment: "vu", created_at: @day.change(hour: 15))
+    total = Productivity.new(@range).post_rows.dig("cq", :total)
+    assert_equal [120, 4, 1.5], total.values_at(:minutes, :count, :per_hour)
+    assert_empty pr.person(@bob.id)[:days]
+  end
 end
