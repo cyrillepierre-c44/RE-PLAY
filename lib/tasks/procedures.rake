@@ -43,6 +43,15 @@ namespace :procedures do
     camille, nadia, karim, lucas = %w[camille nadia karim lucas].map { |name| user.call(name) }
     sorters = %w[ines theo].map { |name| user.call(name) }
     operators = [camille, nadia, karim, lucas]
+    # Matrice de compétences : les valoristes à la VALO, le TRI au TRI, pour toutes les
+    # catégories ; julie contrôle, hugo fixe les prix (les droits suivent le poste tenu).
+    julie, hugo = %w[julie hugo].map { |name| user.call(name) }
+    # theo tient deux postes : il passe par la fenêtre de choix du poste.
+    { operators + [sorters[1]] => "valo", sorters => "tri", [julie] => "cq", [hugo] => "prix" }.each do |people, post|
+      people.product(Skill.categories).each do |person, category|
+        person.skills.create!(category: category, post: post) if Skill.offered?(category, post)
+      end
+    end
 
     box = lambda do |category, creator, at|
       record = Box.create!(category: category, status: "pending", nb_toys: rng.rand(8..20), created_at: at, updated_at: at,
@@ -61,9 +70,9 @@ namespace :procedures do
                      content: "#{record.operator.email} a débuté la création du jouet J#{record.id}")
       record
     end
-    check = lambda do |record, round, decision, at, causes: [], comment: nil, note: nil, reworked: nil, resolved: nil|
+    check = lambda do |record, round, decision, at, causes: [], comment: nil, note: nil, reworked: nil, resolved: nil, checker: sophie|
       QualityCheck.create!(toy: record, round: round, decision: decision, causes: causes, cq_comment: comment,
-                           operator_comment: note, operator_id: record.operator_id, checker: sophie,
+                           operator_comment: note, operator_id: record.operator_id, checker: checker,
                            created_at: at, updated_at: at, reworked_at: reworked, resolved_at: resolved,
                            nc_slot: (decision == "refused" ? (record.id % 14) + 1 : nil))
     end
@@ -105,6 +114,14 @@ namespace :procedures do
                                                                      comment: "Il manque 3 pièces.", note: "Puzzle 54 pièces.", reworked: days_ago.call(6), resolved: days_ago.call(3))
     check.call(featured[:arbitrage], 2, "refused", days_ago.call(3), causes: %w[completude],
                                                                      comment: "Il manque encore 1 pièce au centre de l'image.", note: "2 pièces retrouvées dans le vrac.")
+    # jouet refusé d'une personne qui tient aussi le TRI : le bandeau de rappel hors du poste VALO
+    featured[:reminder] = toy.call(box: mixed_box, category: cat.call("Puzzle"), operator: sorters[1], status: "review", price: 4,
+                                   photo: "puzzle", created_at: days_ago.call(3))
+    check.call(featured[:reminder], 1, "refused", days_ago.call(1), causes: %w[completude], comment: "Il manque une pièce.",
+                                                                    note: "Puzzle 24 pièces.")
+    # accepté au contrôle, en attente de son prix (poste PRIX)
+    featured[:pricing] = toy.call(box: main_box, category: cat.call("Livres 0"), operator: nadia, status: "pricing", price: 5,
+                                  photo: "coffret-lecture", created_at: days_ago.call(1), operator_note: "Coffret complet, 4 livres.")
     featured[:draft] =
       toy.call(box: main_box, category: cat.call("Peluches"), operator: camille, status: "draft", created_at: now - 20.minutes)
 
@@ -189,8 +206,24 @@ namespace :procedures do
       record.update_columns(nb_toys: record.toys.not_draft.count + extra)
     end
 
-    QualitySetting.current
-    manifest = featured.transform_values(&:id).merge(main_box: main_box.id, mixed_box: mixed_box.id, draft_box: draft_box.id,
+    # ── Une matinée à plusieurs postes, pour la carte « volumes par heure » ──
+    morning = now.beginning_of_day + QualitySetting.current.am_start.minutes
+    { sorters[0] => [["tri", 0, 240]], sorters[1] => [["tri", 0, 120], ["valo", 120, 240]], julie => [["cq", 0, 240]],
+      hugo => [["prix", 30, 240]] }.each do |person, list|
+      list.each { |post, from, to| WorkSession.create!(user: person, post: post, started_at: morning + from.minutes, ended_at: morning + to.minutes) }
+    end
+    [[sorters[0], "Peluches"], [sorters[0], "Puzzle"], [sorters[0], "Véhicules"], [sorters[1], "Imitation"]].each_with_index do |(person, name), i|
+      box.call(cat.call(name), person, morning + (20 + (25 * i)).minutes)
+    end
+    %w[pompier briques poupon premieres-phrases].each_with_index do |photo, i|
+      priced = i < 2
+      record = toy.call(box: main_box, category: cat.call(priced ? "Véhicules" : "Poupons"), operator: operators[i], price: 6 + i, photo: photo,
+                        status: priced ? "market" : "pricing", created_at: days_ago.call(1))
+      check.call(record, 1, "accepted", morning + (40 + (30 * i)).minutes, checker: julie)
+      record.update_columns(real_price: 6 + i, priced_at: morning + (90 + (30 * i)).minutes, priced_by_id: hugo.id) if priced
+    end
+
+    manifest = featured.transform_values(&:id).merge(nadia: nadia.id, main_box: main_box.id, mixed_box: mixed_box.id, draft_box: draft_box.id,
                                                      password: password)
     File.write(Rails.root.join("tmp/procedures_demo.json"), JSON.pretty_generate(manifest))
     puts "Démo prête : #{Toy.count} jouets, #{Box.count} caisses, #{QualityCheck.count} contrôles. Mot de passe : #{password}"

@@ -20,6 +20,8 @@
           <% if @blocking_count.to_i.positive? %>
             <span class="rework-first-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> Pas de nouveau jouet avant d'avoir repris <%= @blocking_count == 1 ? "ce jouet" : "ces #{@blocking_count} jouets" %>.</span>
           <% end %>
+        <% elsif params[:filter] == "pricing" %>
+          Jouets acceptés au contrôle : prix à fixer
         <% elsif params[:filter] == "arbitrage" %>
           Refusés deux fois : destination à décider
         <% elsif params[:filter] == "vrac" %>
@@ -71,11 +73,19 @@
           <span class="filter-count"><%= @rework_count %></span>
         <% end %>
       <% end %>
-      <%= link_to toys_path(category_id: params[:category_id]),
+      <%= link_to toys_path(filter: ("waiting" if current_user.at?(:prix)), category_id: params[:category_id]),
             class: "filter-tab filter-tab-waiting filter-tab-full #{'active' if f.blank? || f == 'waiting'}" do %>
         <i class="fa-solid fa-clock"></i>
         Attente
         <span class="filter-count"><%= @count_scope.waiting.count %></span>
+      <% end %>
+      <% if current_user.can_price? || f == "pricing" %>
+        <%= link_to toys_path(filter: "pricing", category_id: params[:category_id]),
+              class: "filter-tab filter-tab-pricing filter-tab-full #{'active' if f == 'pricing'}" do %>
+          <i class="fa-solid fa-tag"></i>
+          Prix à fixer
+          <span class="filter-count"><%= @count_scope.pricing.count %></span>
+        <% end %>
       <% end %>
       <div class="filter-tabs-sub-row">
         <%= link_to toys_path(filter: "validated", category_id: params[:category_id]),
@@ -98,7 +108,7 @@
         <% end %>
       </div>
       <div class="filter-tabs-sub-row">
-        <% if current_user.admin? %>
+        <% if current_user.lead? %>
           <%= link_to toys_path(filter: "arbitrage"),
                 class: "filter-tab filter-tab-rework #{'active' if f == 'arbitrage'}" do %>
             <i class="fa-solid fa-scale-balanced"></i>
@@ -133,7 +143,7 @@
     <% end %>
   </div>
 
-  <% if params[:filter].blank? && current_user.admin? && @missing_price_count.to_i.positive? %>
+  <% if params[:filter].blank? && current_user.chief? && @missing_price_count.to_i.positive? %>
     <div class="mb-3">
       <% if @price_refresh_total.present? %>
         <% done = [@price_refresh_total - @missing_price_count, 0].max %>
@@ -186,7 +196,7 @@
     </div>
   <% end %>
 
-  <% if params[:filter] == "deleted" && current_user.admin? && @toys.any? %>
+  <% if params[:filter] == "deleted" && current_user.chief? && @toys.any? %>
     <div class="mb-3 text-end">
       <%= button_to "Vider définitivement la corbeille",
             purge_deleted_toys_path,
@@ -241,6 +251,9 @@
               <% elsif toy.vrac? || toy.don? %>
                 <span class="status-dot status-dot-empty toy-card-status-dot" title="<%= toy.vrac? ? 'Vrac' : 'Don' %>"></span>
                 <span class="visually-hidden"><%= toy.vrac? ? 'Vrac' : 'Don' %></span>
+              <% elsif toy.pricing? %>
+                <span class="status-dot status-dot-pricing toy-card-status-dot" title="Prix à fixer"></span>
+                <div class="toy-card-sold-badge toy-card-pricing-badge"><i class="fa-solid fa-tag"></i> Prix à fixer</div>
               <% else %>
                 <span class="status-dot status-dot-waiting toy-card-status-dot" title="En attente de validation"></span>
                 <span class="visually-hidden">En attente de validation</span>
@@ -265,6 +278,8 @@
                   <i class="fa-solid fa-puzzle-piece me-1"></i>
                 <% elsif toy.don? %>
                   <i class="fa-solid fa-hand-holding-heart me-1"></i>
+                <% elsif toy.pricing? %>
+                  <i class="fa-solid fa-tag me-1" style="color:#7C3AED;"></i>
                 <% else %>
                   <i class="fa-solid fa-clock me-1"></i>
                 <% end %>

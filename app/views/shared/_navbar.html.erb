@@ -14,18 +14,20 @@
             <i class="fa-solid fa-boxes-stacked"></i> Caisses
           <% end %>
         </li>
-        <li class="nav-item">
-          <%= link_to toys_path, class: "nav-link #{'active' if controller_name == 'toys'}" do %>
-            <%= toys_icon %>
-            Jouets
-          <% end %>
-        </li>
-        <% if current_user.admin %>
+        <% if toys_menu? %>
           <li class="nav-item">
-            <%= link_to dashboard_path, class: "nav-link #{'active' if action_name == 'dashboard'}" do %>
-              <i class="fa-solid fa-chart-bar"></i> Tableau de bord
+            <%= link_to toys_path, class: "nav-link #{'active' if controller_name == 'toys'}" do %>
+              <%= toys_icon %>
+              Jouets
             <% end %>
           </li>
+        <% end %>
+        <li class="nav-item">
+          <%= link_to dashboard_path, class: "nav-link #{'active' if action_name == 'dashboard'}" do %>
+            <i class="fa-solid fa-chart-bar"></i> <%= policy(:page).dashboard? ? "Tableau de bord" : "Mes résultats" %>
+          <% end %>
+        </li>
+        <% if policy(:page).projet? %>
           <li class="nav-item">
             <%= link_to projet_path, class: "nav-link #{'active' if action_name == 'projet'}" do %>
               <i class="fa-solid fa-file-invoice"></i> Projet
@@ -38,6 +40,13 @@
     <%# User chip (toujours visible) %>
     <div class="navbar-nav-right">
       <% if user_signed_in? %>
+        <% if current_work_session %>
+          <%= link_to post_choice_path, class: "user-chip post-chip post-chip--#{current_work_session.post} me-1",
+                title: "Mon poste : #{WorkSession.label(current_work_session.post)} — changer de poste" do %>
+            <i class="fa-solid <%= WorkSession.icon(current_work_session.post) %>" aria-hidden="true"></i>
+            <span class="d-none d-sm-inline"><%= WorkSession.label(current_work_session.post) %></span>
+          <% end %>
+        <% end %>
         <div class="dropdown">
           <a href="#" class="user-chip" id="userDropdown"
              data-bs-toggle="dropdown" data-bs-auto-close="outside"
@@ -90,7 +99,7 @@
       <% else %>
         <%= link_to "Se connecter", new_user_session_path, class: "btn btn-primary btn-sm" %>
       <% end %>
-      <% if user_signed_in? && current_user.admin? %>
+      <% if user_signed_in? && current_user.lead? %>
         <%= link_to users_path, class: "user-chip ms-1", title: "Gérer les comptes", style: "padding: 0.35rem 0.75rem; min-height: calc(28px + 0.7rem);" do %>
           <i class="fa-solid fa-users" style="font-size:0.9rem;"></i>
         <% end %>
@@ -107,15 +116,17 @@
       <i class="fa-solid fa-boxes-stacked"></i>
       <span>Caisses</span>
     <% end %>
-    <%= link_to toys_path, class: "bottom-tab #{'active' if controller_name == 'toys'}" do %>
-      <%= toys_icon %>
-      <span>Jouets</span>
-    <% end %>
-    <% if current_user.admin %>
-      <%= link_to dashboard_path, class: "bottom-tab #{'active' if action_name == 'dashboard'}" do %>
-        <i class="fa-solid fa-chart-bar"></i>
-        <span>Dashboard</span>
+    <% if toys_menu? %>
+      <%= link_to toys_path, class: "bottom-tab #{'active' if controller_name == 'toys'}" do %>
+        <%= toys_icon %>
+        <span>Jouets</span>
       <% end %>
+    <% end %>
+    <%= link_to dashboard_path, class: "bottom-tab #{'active' if action_name == 'dashboard'}" do %>
+      <i class="fa-solid fa-chart-bar"></i>
+      <span><%= policy(:page).dashboard? ? "Dashboard" : "Résultats" %></span>
+    <% end %>
+    <% if policy(:page).projet? %>
       <%= link_to projet_path, class: "bottom-tab #{'active' if action_name == 'projet'}" do %>
         <i class="fa-solid fa-file-invoice"></i>
         <span>Projet</span>

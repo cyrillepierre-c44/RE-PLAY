@@ -1,0 +1,98 @@
+<% content_for :title, "Procédure prix · RE-PLAY" %>
+
+<div class="container py-4 procedure-page">
+  <%= render "pages/procedures/header", title: "Prix : fixer le prix des jouets", icon: "fa-tag",
+        intro: "Un jouet accepté au contrôle qualité attend son prix. Au poste PRIX, je fixe le vrai prix et je mets le jouet en vente." %>
+
+  <section class="procedure-step">
+    <span class="procedure-num">1</span>
+    <div>
+      <h2>Mon rôle au poste PRIX</h2>
+      <p>Le chemin d'un jouet :</p>
+      <p>
+        <span class="procedure-pill"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Valorisation</span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        <span class="procedure-pill"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Contrôle qualité</span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        <span class="procedure-pill procedure-pill--coral"><i class="fa-solid fa-tag" aria-hidden="true"></i> Prix</span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        <span class="procedure-pill"><i class="fa-solid fa-store" aria-hidden="true"></i> En vente</span>
+      </p>
+      <ul class="procedure-list">
+        <li>Le contrôle qualité <strong>accepte</strong> le jouet : il ne fixe plus le prix.</li>
+        <li><strong>Je fixe le vrai prix</strong> : le jouet passe en vente.</li>
+        <li>Si je vois un problème que le contrôle n'a pas vu, je <strong>refuse</strong> le jouet (étape 4).</li>
+      </ul>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Pour fixer des prix, je dois être <strong>au poste PRIX</strong>. Si je suis au contrôle qualité, je change de poste avec la pastille en haut de l'écran.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">2</span>
+    <div>
+      <h2>Ma liste « Prix à fixer »</h2>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/prix-liste.jpg", alt: "Liste des jouets au poste PRIX : l'onglet violet « Prix à fixer » et les cartes des jouets avec le bandeau violet", loading: "lazy" %>
+        <figcaption>L'onglet violet « Prix à fixer »</figcaption>
+      </figure>
+      <p>Dans <strong>Jouets</strong>, j'arrive sur l'onglet <span class="procedure-pill post-choice-pill post-choice-pill--prix"><i class="fa-solid fa-tag" aria-hidden="true"></i> Prix à fixer</span>. Chaque carte a un bandeau violet.</p>
+      <ul class="procedure-list">
+        <li>Je ne vois que les jouets de <strong>mes catégories</strong>.</li>
+        <li>Je touche une carte pour ouvrir le jouet, puis l'étiquette <i class="fa-solid fa-tag" aria-hidden="true"></i>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">3</span>
+    <div>
+      <h2>Fixer le prix</h2>
+      <figure class="procedure-shot procedure-shot--phone">
+        <%= image_tag "procedures/prix-ecran.jpg", alt: "Écran Prix : les six critères du jouet, le vrai prix à saisir à côté du prix suggéré par l'IA, puis les boutons Mise en vente et Revaloriser", loading: "lazy" %>
+        <figcaption>L'écran Prix</figcaption>
+      </figure>
+      <ol class="procedure-list">
+        <li>Je regarde le jouet, sa photo et les <strong>six critères</strong> saisis par l'opérateur.</li>
+        <li>J'écris le <strong>vrai prix du jouet</strong>. À côté, le <strong>prix suggéré par l'IA</strong> est une aide : il ne se modifie pas.</li>
+        <li>Je touche <span class="procedure-pill"><i class="fa-solid fa-store" aria-hidden="true"></i> Mise en vente</span> : le jouet passe dans « Prêts ».</li>
+      </ol>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Sans prix, RE-PLAY ne met pas le jouet en vente : l'écran revient avec un message rouge.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">4</span>
+    <div>
+      <h2>Refuser un jouet</h2>
+      <p>Le jouet est sale, incomplet, abîmé… et le contrôle ne l'a pas vu : je touche <span class="procedure-pill"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Revaloriser</span>.</p>
+      <ol class="procedure-list">
+        <li>J'écris d'abord mon <strong>commentaire</strong> : ce que l'opérateur doit corriger.</li>
+        <li>Dans la fenêtre, je coche <strong>au moins un problème</strong>.</li>
+        <li>Je choisis l'<strong>emplacement sur l'étagère</strong> (NC 1 à NC <%= QualitySetting.current.nc_slots %>) où je pose le jouet.</li>
+        <li>Je confirme.</li>
+      </ol>
+      <ul class="procedure-list">
+        <li>Le jouet retourne chez l'opérateur, dans sa liste « À reprendre », comme après un refus du contrôle qualité.</li>
+        <li>La fiche du jouet indique <strong>« refusé au PRIX »</strong>.</li>
+        <li>Tant que l'opérateur n'a pas repris le jouet, je peux <strong>corriger ou annuler</strong> mon refus depuis sa fiche : le jouet revient alors dans « Prix à fixer ».</li>
+      </ul>
+      <p class="procedure-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Au poste PRIX, je ne jette pas un jouet. S'il doit partir à la poubelle, au don ou au vrac, je préviens le chargé qualité.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">5</span>
+    <div>
+      <h2>Corriger un prix déjà fixé</h2>
+      <p>Tant que le jouet <strong>n'est pas vendu</strong>, je peux changer son prix : j'ouvre sa fiche dans l'onglet « Prêts », je touche l'étiquette <i class="fa-solid fa-tag" aria-hidden="true"></i>, je corrige le prix et j'enregistre.</p>
+    </div>
+  </section>
+
+  <section class="procedure-step">
+    <span class="procedure-num">6</span>
+    <div>
+      <h2>Mes résultats</h2>
+      <p>Dans <strong>Résultats</strong> <i class="fa-solid fa-chart-bar" aria-hidden="true"></i>, je vois le nombre de prix que j'ai fixés et combien j'en fixe par heure. Il n'y a pas d'objectif pour l'instant.</p>
+    </div>
+  </section>
+</div>

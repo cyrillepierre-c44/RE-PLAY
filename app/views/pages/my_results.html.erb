@@ -1,0 +1,97 @@
+<% content_for :title, "Mes résultats · RE-PLAY" %>
+<%# Ce que voit une personne qui n'est ni chargé qualité ni admin à la place du tableau de bord :
+    ses propres performances, jamais celles des autres. %>
+
+<div class="container py-4">
+  <div class="onb-section-title dashboard-screen-title" style="justify-content:flex-start;">
+    <h1 style="font-size:2rem;"><i class="fa-solid fa-chart-bar me-2 text-coral" aria-hidden="true"></i>Mes résultats</h1>
+  </div>
+
+  <%= form_with url: dashboard_path, method: :get, local: true, class: "mb-3", data: { controller: "date-range" } do |f| %>
+    <%= f.hidden_field :period, value: @period %>
+    <div class="period-pills mb-3">
+      <% period_pills.each do |val, label| %>
+        <button type="button" class="period-pill <%= 'active' if @period == val %>" aria-pressed="<%= @period == val %>"
+                data-period="<%= val %>" data-date-range-target="periodBtn" data-action="click->date-range#select">
+          <%= label %>
+        </button>
+      <% end %>
+    </div>
+    <div data-date-range-target="customPanel" class="custom-date-panel mb-3 <%= 'd-none' unless @period == 'custom' %>">
+      <div class="d-flex gap-3 flex-wrap">
+        <div>
+          <label class="filter-label" for="start_date">Du</label>
+          <%= f.date_field :start_date, value: @start_date, class: "form-control form-control-sm date-input",
+                data: { action: "change->date-range#dateChange" } %>
+        </div>
+        <div>
+          <label class="filter-label" for="end_date">Au</label>
+          <%= f.date_field :end_date, value: @end_date, class: "form-control form-control-sm date-input",
+                data: { action: "change->date-range#dateChange" } %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <p class="quality-sub mb-3"><%= period_label %></p>
+
+  <%# ── Mes chiffres à la valorisation ── %>
+  <% row = @row || { total: 0, ok: 0, fpy: nil, refused: 0, open: 0, late: 0, reworked: 0 } %>
+  <div class="my-results-tiles mb-4">
+    <div class="my-results-tile <%= 'is-ok' if row[:fpy].to_i >= QualitySetting.current.target_valo && row[:total].positive? %> <%= 'is-ko' if row[:total].positive? && row[:fpy].to_i < QualitySetting.current.target_valo %>">
+      <i class="fa-solid fa-thumbs-up" aria-hidden="true"></i>
+      <strong><%= row[:total].positive? ? "#{row[:fpy]} %" : "–" %></strong>
+      <span>Bon du 1er coup</span>
+      <small><%= row[:ok] %> validés sur <%= row[:total] %> contrôlés · cible <%= QualitySetting.current.target_valo %> %</small>
+    </div>
+    <div class="my-results-tile <%= 'is-ko' if row[:refused].positive? %>">
+      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+      <strong><%= row[:refused] %></strong>
+      <span>Refus reçus</span>
+      <small><%= row[:reworked] %> jouet<%= 's' if row[:reworked] > 1 %> repris sur la période</small>
+    </div>
+    <%= link_to toys_path(filter: "review"), class: "my-results-tile #{'is-ko' if row[:open].positive?}" do %>
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <strong><%= row[:open] %></strong>
+      <span>À reprendre</span>
+      <small><%= row[:late].positive? ? "dont #{row[:late]} en retard" : "en ce moment" %></small>
+    <% end %>
+    <% saturation = @person[:total][:saturation] %>
+    <div class="my-results-tile <%= saturation.nil? ? '' : (saturation >= @productivity.target ? 'is-ok' : 'is-ko') %>">
+      <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+      <strong><%= saturation.nil? ? "–" : "#{saturation} %" %></strong>
+      <span>Saturation</span>
+      <small>cible <%= @productivity.target %> %</small>
+    </div>
+  </div>
+
+  <%# ── Mes autres postes : volumes par heure, sans cible ── %>
+  <% posts = @productivity.person_posts(current_user.id) %>
+  <% if posts.any? %>
+    <div class="my-results-tiles mb-4">
+      <% posts.each do |post, row| %>
+        <div class="my-results-tile post-tile post-<%= post %>">
+          <i class="fa-solid <%= WorkSession.icon(post) %>" aria-hidden="true"></i>
+          <strong><%= row[:count] %></strong>
+          <% label = Productivity::VOLUME_POSTS[post].first %>
+          <span><%= row[:count] > 1 ? label : label.split.map { |word| word.delete_suffix("s") }.join(" ") %></span>
+          <small>
+            <%= row[:per_hour] ? "#{number_with_delimiter(row[:per_hour], separator: ',')} par heure · #{duration_label(row[:minutes])} au poste" : "temps au poste non connu" %>
+            <% if row[:extra].positive? %><br>dont <%= row[:extra] %> <%= Productivity::VOLUME_POSTS[post].last %><% end %>
+          </small>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# `quality-dash` : les styles des graphiques et des listes du tableau de bord. %>
+  <div class="quality-dash my-results">
+    <div class="detail-card p-3 p-md-4 mb-4">
+      <%= render "pages/saturation_chart", person: @person, productivity: @productivity %>
+    </div>
+
+    <div class="detail-card p-3 p-md-4 mb-5">
+      <%= render template: "pages/quality_detail" %>
+    </div>
+  </div>
+</div>
