@@ -1,8 +1,9 @@
 class UsersController < ApplicationController
-  before_action :require_admin!
+  before_action :require_manager!
+  before_action :set_user, only: %i[skills toggle_skill toggle_quality_manager]
 
   def index
-    @users = policy_scope(User).order(
+    @users = policy_scope(User).includes(:skills).order(
       Arel.sql("CASE WHEN disabled = true THEN 2 WHEN admin = true THEN 0 ELSE 1 END"),
       created_at: :desc
     )
@@ -30,9 +31,56 @@ class UsersController < ApplicationController
     redirect_to users_path, notice: notice, status: :see_other
   end
 
+  def toggle_quality_manager
+    @user.update!(quality_manager: !@user.quality_manager?)
+    notice = @user.quality_manager? ? "#{@user.full_name} est maintenant chargé qualité." : "#{@user.full_name} n'est plus chargé qualité."
+    redirect_to users_path, notice: notice, status: :see_other
+  end
+
+  # Matrice de compétences d'une personne : catégories en lignes, postes en colonnes.
+  def skills
+    @categories = Skill.categories
+    @checked = @user.skills.pluck(:category_id, :post).to_set
+  end
+
+  # Coche ou décoche une case (`category_id` + `post`), ou toute une colonne (`post` seul :
+  # tout cocher s'il manque une case, tout décocher sinon).
+  def toggle_skill
+    post = params[:post].to_s
+    return head :unprocessable_entity unless Skill::POSTS.key?(post)
+
+    categories = Skill.categories.select { |category| Skill.offered?(category, post) }
+    categories = categories.select { |category| category.id == params[:category_id].to_i } if params[:category_id].present?
+    return head :unprocessable_entity if categories.empty?
+
+    existing = @user.skills.where(post: post, category_id: categories.map(&:id))
+    if existing.count == categories.size
+      existing.destroy_all
+      log_skill("a décoché", post, categories)
+    else
+      (categories.map(&:id) - existing.pluck(:category_id)).each do |category_id|
+        @user.skills.create!(post: post, category_id: category_id, granted_by: current_user)
+      end
+      log_skill("a coché", post, categories)
+    end
+    redirect_to skills_user_path(@user), status: :see_other
+  end
+
   private
 
-  def require_admin!
-    redirect_to root_path, alert: "Accès réservé aux administrateurs." unless current_user&.admin?
+  def set_user
+    @user = User.find(params[:id])
+    authorize @user
+  end
+
+  # Pas de ligne dans `actions` : toute action y compte comme une demi-journée de présence
+  # dans le calcul de la saturation (Productivity).
+  def log_skill(verb, post, categories)
+    Rails.logger.info("[Matrice] #{current_user.email} #{verb} #{Skill.label(post)} pour #{@user.email} : " \
+                      "#{categories.map(&:name).join(', ')}")
+  end
+
+  def require_manager!
+    redirect_to root_path, alert: "Accès réservé aux administrateurs et au chargé qualité." unless current_user&.manager?
   end
 end

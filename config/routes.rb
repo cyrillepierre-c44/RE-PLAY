@@ -5,6 +5,9 @@ Rails.application.routes.draw do
       patch :disable
       patch :enable
       patch :toggle_admin
+      patch :toggle_quality_manager
+      get :skills
+      patch :skills, action: :toggle_skill
     end
   end
   root to: "pages#home"
