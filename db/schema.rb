@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -99,6 +99,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
     t.datetime "resolved_at"
     t.datetime "reworked_at"
     t.integer "round", null: false
+    t.string "stage", default: "cq", null: false
     t.bigint "toy_id", null: false
     t.datetime "updated_at", null: false
     t.index ["checker_id"], name: "index_quality_checks_on_checker_id"
@@ -300,6 +301,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
     t.text "operator_note"
     t.boolean "playable"
     t.decimal "price"
+    t.datetime "priced_at"
+    t.bigint "priced_by_id"
     t.decimal "real_price"
     t.boolean "safe", default: false
     t.boolean "sold", default: false, null: false
@@ -311,6 +314,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
     t.index ["created_at"], name: "index_toys_on_created_at"
     t.index ["operator_id"], name: "index_toys_on_operator_id"
     t.index ["price"], name: "index_toys_on_price"
+    t.index ["priced_by_id"], name: "index_toys_on_priced_by_id"
     t.index ["sold"], name: "index_toys_on_sold"
     t.index ["status"], name: "index_toys_on_status"
   end
@@ -358,5 +362,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_110000) do
   add_foreign_key "toys", "categories"
   add_foreign_key "toys", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "toys", "users", column: "operator_id", on_delete: :nullify
+  add_foreign_key "toys", "users", column: "priced_by_id", on_delete: :nullify
   add_foreign_key "work_sessions", "users", on_delete: :cascade
 end

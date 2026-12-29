@@ -3,32 +3,32 @@
 # qualité reste réservé à l'admin.
 class UserPolicy < ApplicationPolicy
   def disable?
-    user.manager? && record != user
+    user.lead? && record != user
   end
 
   def enable?
-    user.manager? && record != user
+    user.lead? && record != user
   end
 
   def toggle_admin?
-    user.admin? && record != user
+    user.chief? && record != user
   end
 
   def toggle_quality_manager?
-    user.admin?
+    user.chief?
   end
 
   def skills?
-    user.manager?
+    user.lead?
   end
 
   def toggle_skill?
-    user.manager?
+    user.lead?
   end
 
   class Scope < ApplicationPolicy::Scope
     def resolve
-      raise Pundit::NotAuthorizedError unless user.manager?
+      raise Pundit::NotAuthorizedError unless user.lead?
 
       scope.all
     end

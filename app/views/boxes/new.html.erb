@@ -24,7 +24,7 @@
         <%= f.association :category,
             label: false,
             prompt: "Choisir une catégorie…",
-            collection: Category.selectable,
+            collection: Category.selectable.where(current_user.category_ids_for("tri")&.then { |ids| { id: ids } } || {}),
             input_html: { class: "form-select verify-select" } %>
       </div>
 

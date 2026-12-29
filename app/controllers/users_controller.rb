@@ -81,6 +81,6 @@ class UsersController < ApplicationController
   end
 
   def require_manager!
-    redirect_to root_path, alert: "Accès réservé aux administrateurs et au chargé qualité." unless current_user&.manager?
+    redirect_to root_path, alert: "Accès réservé aux administrateurs et au chargé qualité." unless current_user&.lead?
   end
 end

@@ -55,11 +55,11 @@
 
         <%# Boutons action %>
         <div class="toy-show-actions">
-          <% if @box.pending? %>
+          <% if @box.pending? && policy(Toy).new? && @box.open_to?(current_user) %>
             <%= link_to new_box_toy_path(@box), class: "toy-show-btn toy-show-btn-verify", title: "Ajouter un jouet" do %>
               <i class="fa-solid fa-plus"></i>
             <% end %>
-            <% unless current_user.admin? %>
+            <% if policy(Toy).quick_discard? %>
               <button type="button"
                       class="toy-show-btn toy-show-btn-delete"
                       title="Jouet à jeter directement"
@@ -133,6 +133,9 @@
                   <% elsif toy.vrac? || toy.don? %>
                     <span class="status-dot status-dot-empty toy-card-status-dot" title="<%= toy.vrac? ? 'Vrac' : 'Don' %>"></span>
                     <span class="visually-hidden"><%= toy.vrac? ? 'Vrac' : 'Don' %></span>
+                  <% elsif toy.pricing? %>
+                    <span class="status-dot status-dot-pricing toy-card-status-dot" title="Prix à fixer"></span>
+                    <div class="toy-card-sold-badge toy-card-pricing-badge"><i class="fa-solid fa-tag"></i> Prix à fixer</div>
                   <% else %>
                     <span class="status-dot status-dot-waiting toy-card-status-dot" title="En attente"></span>
                     <span class="visually-hidden">En attente</span>
@@ -190,7 +193,7 @@
   <% end %>
 
   <%# ── Modal Quick Discard ── %>
-  <% unless current_user.admin? %>
+  <% if policy(Toy).quick_discard? %>
     <div class="modal fade" id="quickDiscardModal" tabindex="-1" aria-labelledby="quickDiscardModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius:1rem; overflow:hidden;">

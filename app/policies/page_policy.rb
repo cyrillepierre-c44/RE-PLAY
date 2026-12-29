@@ -21,15 +21,31 @@ class PagePolicy < ApplicationPolicy
     true
   end
 
+  # Chacun voit ses propres résultats (à la place du tableau de bord complet).
+  def my_results?
+    user.present?
+  end
+
+  # Tableau de bord complet : chargé qualité et admin.
   def dashboard?
-    user.admin?
+    user.lead?
+  end
+
+  # Réglages (objectifs, productivité), export, devis : admin seulement.
+  def settings?
+    user.chief?
   end
 
   def export_csv?
-    user.admin?
+    user.chief?
   end
 
   def projet?
-    user.admin?
+    user.chief?
+  end
+
+  # Procédure du contrôle qualité : ceux qui contrôlent.
+  def control_procedure?
+    user.can_control?
   end
 end

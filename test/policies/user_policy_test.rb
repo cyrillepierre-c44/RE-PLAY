@@ -19,7 +19,7 @@ class UserPolicyTest < ActiveSupport::TestCase
   end
 
   test "chargé qualité : gère les comptes et la matrice, ne nomme ni admin ni chargé qualité" do
-    manager = create_user
+    manager = create_user(post: "charge_qualite")
     manager.update!(quality_manager: true)
     assert UserPolicy.new(manager, @employee).skills?
     assert UserPolicy.new(manager, @employee).toggle_skill?

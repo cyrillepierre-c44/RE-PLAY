@@ -3,7 +3,7 @@ require "test_helper"
 class UsersControllerTest < ActionDispatch::IntegrationTest
   setup do
     @admin = create_user(admin: true)
-    @manager = create_user(email: "sarah@example.com")
+    @manager = create_user(email: "sarah@example.com", post: "charge_qualite")
     @manager.update!(quality_manager: true)
     @employee = create_user(email: "zoe.martin@example.com")
     @category = default_category
@@ -19,7 +19,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     patch skills_user_path(@employee), params: { post: "cq", category_id: @category.id }
     assert_redirected_to root_path
-    assert_empty @employee.skills
+    assert_empty @employee.skills.where(post: "cq")
   end
 
   test "admin et chargé qualité voient les comptes et la matrice" do

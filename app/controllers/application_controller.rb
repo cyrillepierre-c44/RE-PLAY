@@ -4,7 +4,7 @@ class ApplicationController < ActionController::Base
   PER_PAGE = 48
 
   before_action :authenticate_user!
-  before_action :enforce_auto_logout, :require_post
+  before_action :enforce_auto_logout, :require_post, :set_current_post
   helper_method :current_work_session
   include Pundit::Authorization
 
@@ -67,6 +67,15 @@ class ApplicationController < ActionController::Base
       session[:after_post_path] = request.fullpath
       redirect_to post_choice_path
     end
+  end
+
+  # Les droits suivent le poste tenu (User#at?, policies).
+  def set_current_post
+    return unless user_signed_in?
+
+    session = current_work_session
+    session ||= WorkSession.last_open_for(current_user) unless request.get?
+    current_user.current_post = session&.post
   end
 
   def paginate(records)

@@ -32,6 +32,12 @@ class WorkSession < ApplicationRecord
     session if session && cutoff_after(session.started_at) > now
   end
 
+  # Poste d'un formulaire envoyé juste après la déconnexion automatique : la dernière
+  # session encore ouverte du jour, même si son heure de fin est passée.
+  def self.last_open_for(user, now = Time.current)
+    where(user: user, ended_at: nil, started_at: now.beginning_of_day..).order(:started_at).last
+  end
+
   def self.start!(user, post, now = Time.current)
     transaction do
       close_all!(user, now)

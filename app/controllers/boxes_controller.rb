@@ -24,7 +24,7 @@ class BoxesController < ApplicationController
     @boxes = paginate(@boxes) unless params[:q].present?
     # Jauge des cartes : jouets sortis de chaque caisse affichée, en une requête.
     @toys_out = Toy.not_draft.where(box_id: @boxes.map(&:id)).group(:box_id).count
-    own = if current_user.admin?
+    own = if current_user.lead?
             Box
           else
             Box.where(id: Action.where(actionable_type: "Box",
@@ -47,7 +47,7 @@ class BoxesController < ApplicationController
     # includes/with_attached_photo : la vue lit la catégorie et la photo de chaque carte (N+1 sinon).
     @toys = policy_scope(@box.toys).not_draft.includes(:quality_checks, :category).with_attached_photo
                                    .order(created_at: :desc).load
-    @drafts = policy_scope(@box.toys).draft.order(:id)
+    @drafts = current_user.at?(:cq, :prix) ? Toy.none : policy_scope(@box.toys).draft.order(:id)
     # Jauge « jouets sortis / jouets annoncés » : tous les jouets sortis de la caisse, par
     # n'importe qui et quelle que soit leur destination (un employé ne voit que les siens en liste).
     @toys_out = @box.toys.not_draft.count
@@ -67,7 +67,7 @@ class BoxesController < ApplicationController
     # Création en deux étapes : brouillon jusqu'à l'enregistrement de l'étape 2 (cf. Draftable).
     @box.status = :draft if params[:new_flow]
     authorize @box
-    if @box.save
+    if category_open? && @box.save
       Action.create!(user: current_user, actionable: @box,
                      content: "#{current_user.email} a créé la caisse C#{@box.id}")
       if params[:new_flow]
@@ -97,7 +97,7 @@ class BoxesController < ApplicationController
     end
 
     @box.status = :pending if creating
-    return render :edit, status: :unprocessable_entity unless @box.save
+    return render :edit, status: :unprocessable_entity unless category_open? && @box.save
 
     Action.create!(user: current_user, actionable: @box,
                    content: "#{current_user.email} a modifié la caisse C#{@box.id}")
@@ -154,6 +154,16 @@ class BoxesController < ApplicationController
 
   def set_box
     @box = Box.find(params[:id])
+  end
+
+  # Blocage par catégorie au TRI : on ne crée une caisse que pour une catégorie cochée
+  # dans sa matrice de compétences.
+  def category_open?
+    return true unless @box.category_id_changed? && @box.category
+    return true if current_user.open_category?(@box.category, "tri")
+
+    @box.errors.add(:category, "ne vous est pas ouverte")
+    false
   end
 
   def box_params

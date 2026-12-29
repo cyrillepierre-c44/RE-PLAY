@@ -76,3 +76,50 @@ $post-colors: (
   font-size: 0.75rem;
   font-weight: 800;
 }
+
+// Étape PRIX : onglet « Prix à fixer », pastille et bandeau des cartes (violet du poste PRIX).
+.filter-tab.filter-tab-pricing {
+  border-color: rgba(124, 58, 237, 0.35);
+  color: #5B21B6;
+
+  &.active {
+    background: #7C3AED;
+    border-color: #7C3AED;
+    color: #fff;
+  }
+}
+
+.status-dot-pricing { background: #7C3AED; }
+
+.toy-card-sold-badge.toy-card-pricing-badge { background: rgba(124, 58, 237, 0.92); }
+
+// « Mes résultats » : les quatre chiffres d'une personne.
+.my-results-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+
+  @media (min-width: 768px) { grid-template-columns: repeat(4, 1fr); }
+}
+
+.my-results-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.9rem 0.5rem;
+  border-radius: 1rem;
+  background: #fff;
+  border: 2px solid #E5E7EB;
+  color: #1A2B4A;
+  text-align: center;
+  text-decoration: none;
+
+  > i { font-size: 1.3rem; color: #6B7280; }
+  strong { font-size: 1.7rem; line-height: 1.1; }
+  span { font-weight: 700; font-size: 0.9rem; }
+  small { color: #6B7280; font-size: 0.72rem; }
+
+  &.is-ok { border-color: #2E9E4F; background: #F0FAF3; > i, strong { color: #006100; } }
+  &.is-ko { border-color: #E63946; background: #FFF5F5; > i, strong { color: #9C0006; } }
+}

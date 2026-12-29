@@ -33,6 +33,8 @@ Rails.application.routes.draw do
     member do
       get :verify
       patch :confirm_verify
+      get :price
+      patch :confirm_price
       get :edit_refusal
       patch :update_refusal
       delete :cancel_refusal

@@ -33,7 +33,7 @@ class PostChoiceTest < ActionDispatch::IntegrationTest
 
   test "changer de poste par le bouton de la barre : le temps est compté à part" do
     admin = create_user(admin: true)
-    sign_in admin # déjà au premier poste (TRI)
+    sign_in admin, post: "tri"
     get post_choice_path
     assert_select "button.post-choice-btn.is-current", /TRI/
 
